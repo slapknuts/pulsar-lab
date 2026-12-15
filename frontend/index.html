@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+<title>Pulsar Lab — Reference → Sound</title>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+<div class="chassis">
+  <header>
+    <div class="brand">PULSAR<span>·LAB</span></div>
+    <div class="tag">GENERATE · REFERENCE → SOUND · <a href="/studio" style="color:var(--acc);text-decoration:none">STUDIO ↗</a></div>
+  </header>
+
+  <section class="gen">
+    <div class="label">GENERATE A REFERENCE · ACE MUSIC V1 FLASH <span id="acestate" class="pill">checking…</span></div>
+    <p class="hint">Describe a track and let the local model write it — original source material you own, ready to separate and mine for sounds.</p>
+    <textarea id="caption" rows="2" placeholder="e.g. dark minimal techno, 126 bpm, rolling acid bassline, dusty 909 drums, no vocals"></textarea>
+    <div class="row">
+      <label class="chk"><input id="instrumental" type="checkbox" checked/> instrumental</label>
+      <label class="chk"><input id="wantscore" type="checkbox" checked/> write score (ABC)</label>
+    </div>
+    <textarea id="lyrics" rows="3" placeholder="lyrics with [verse] / [chorus] tags" hidden></textarea>
+    <div class="row">
+      <label class="num">sec <input id="duration" type="number" min="10" max="600" value="45"/></label>
+      <label class="num">bpm <input id="bpm" type="number" min="30" max="300" placeholder="auto"/></label>
+      <label class="num">key <input id="keyscale" type="text" placeholder="auto (A minor)"/></label>
+      <label class="num">seed <input id="seed" type="number" min="0" placeholder="random"/></label>
+    </div>
+    <div class="row">
+      <button id="generate" class="acc" disabled>Generate</button>
+      <button id="stopgen" hidden>■ stop</button>
+    </div>
+    <div id="genstatus" class="status"></div>
+    <div id="genresult" hidden>
+      <audio id="genaudio" controls preload="none"></audio>
+      <pre id="genplan"></pre>
+      <div class="row"><button id="genseparate" class="acc">Separate this track →</button></div>
+    </div>
+  </section>
+
+  <section class="gen hum">
+    <div class="label">HUM → SOUND · RIFFS · HARMONIES · OR SING IT YOURSELF</div>
+    <p class="hint">Hum a sample — "hmmmm", "HHHhmmm", slides, swells — and Pulsar re-performs it with the tone you pick. Hum a riff ("dun-dun-dunnn") and pick a guitar or bass: short hums become palm-muted chugs, held ones ring, loud ones accent. Add a harmony (3rds, 5ths, triads, octaves) in the key — on any tone, the guitar, or your own voice. Sing actual words and it notices, and keeps your own voice (cleaned up, and tuned if you set tuning). With "snap to: any note", the key is worked out from what you hummed. Continuous tones follow every bend, vibrato and push in your voice (louder = brighter); instruments and your Lab patches play it as notes. Mic works on this Mac (127.0.0.1); use headphones or a quiet room.</p>
+    <div class="row">
+      <button id="hsrec" class="acc">● Record hum</button>
+      <input id="hsfile" type="file" accept="audio/*"/>
+      <button id="hsplayin" disabled>▶ my hum</button>
+    </div>
+    <div class="wavewrap" style="height:46px;margin-top:8px"><canvas id="hsin"></canvas></div>
+    <div id="hsdetect" class="status" style="color:var(--acc)"></div>
+    <div class="row" style="margin-top:8px">
+      <label class="num">tone <select id="hstone"></select></label>
+      <label class="num">octave <select id="hsoct"><option value="auto" selected>auto</option><option value="-2">−2</option><option value="-1">−1</option><option value="0">as hummed</option><option value="1">+1</option><option value="2">+2</option></select></label>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label class="num">snap to <select id="hskey"></select></label>
+      <label class="num">tuning <input id="hscorr" type="range" min="0" max="1" step="0.25" value="0"/> <span id="hscorrv">off</span></label>
+      <label class="chk"><input id="hsvib" type="checkbox" checked/> keep my vibrato &amp; slides</label>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label class="num">harmony <select id="hsharm"><option value="none" selected>none</option><option value="third_up">3rd above</option><option value="third_down">3rd below</option><option value="fifth">5th above</option><option value="sixth">6th above</option><option value="triad">3rd + 5th (triad)</option><option value="octave_up">octave up</option><option value="octave_down">octave down</option><option value="power">5th + octave (power)</option><option value="stack">full stack (3rd, 5th, octave down)</option></select></label>
+      <label class="chk"><input id="hspower" type="checkbox"/> guitar: power chords</label>
+      <label class="chk"><input id="hsdouble" type="checkbox" checked/> guitar: double-tracked</label>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label class="num">expression <input id="hsexpr" type="range" min="0" max="1" step="0.1" value="0.7"/></label>
+      <label class="num">gate <select id="hsgate"><option value="-30">high (noisy room)</option><option value="-40" selected>normal</option><option value="-50">low (soft humming)</option></select></label>
+      <button id="hsgo" class="acc" disabled>Convert</button>
+    </div>
+    <div id="hsresult" hidden>
+      <div class="wavewrap" style="height:46px;margin-top:8px"><canvas id="hsout"></canvas></div>
+      <div class="row" style="margin-top:8px"><button id="hsplay" class="acc">▶ play</button><button id="hsstop">■</button><button id="hsdl">download WAV</button><button id="hssave">save to my sounds</button></div>
+    </div>
+    <div id="hsstatus" class="status"></div>
+  </section>
+
+  <section class="intake">
+    <p class="hint">Load your own / rights-clean audio. Separate into stems, brush a region on one stem, then analyze it into a fresh synth patch — the recipe, not the source.</p>
+    <div class="row">
+      <input id="file" type="file" accept="audio/*"/>
+      <button id="go" disabled>Separate</button>
+    </div>
+    <div id="status" class="status"></div>
+  </section>
+
+  <section id="stems" class="stems"></section>
+
+  <section id="focusout" class="focusout" hidden>
+    <div class="label">CURRENT FOCUS (handed to Stage 2)</div>
+    <pre id="focusjson">—</pre>
+    <div class="row"><button id="analyze" class="acc">Analyze → make sound</button></div>
+
+    <div id="results" hidden>
+      <div class="label" style="margin-top:12px">TIMBRE FINGERPRINT</div>
+      <pre id="fp">—</pre>
+      <div class="label">GENERATED PATCH · loads into PULSAR-16</div>
+      <pre id="patchjson">—</pre>
+      <div class="row">
+        <button id="playpreview" class="acc">▶ preview baseline</button>
+        <button id="stoppreview">■</button>
+        <a id="dlpatch" download="patch.json"><button>download patch</button></a>
+      </div>
+    </div>
+  </section>
+</div>
+<script src="engine.js"></script>
+<script src="hum.js"></script>
+<script src="instruments.js"></script>
+<script src="hummer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

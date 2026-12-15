@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Pulsar Studio</title>
+<link rel="stylesheet" href="studio.css"/>
+</head>
+<body>
+<div id="app">
+  <!-- ===== transport (Logic-style control bar) ===== -->
+  <header class="transport">
+    <div class="brand">PULSAR<span>·STUDIO</span></div>
+    <div class="tgroup">
+      <button id="rewind" title="To start (Home)">⏮</button>
+      <button id="play" class="play" title="Play / stop (Space)">▶</button>
+      <button id="loopbtn" title="Cycle (L)">⟲</button>
+    </div>
+    <div class="lcd">
+      <div><span id="pos">1.1.1</span><small>BAR · BEAT · 16TH</small></div>
+      <div><input id="bpm" type="number" min="40" max="240" value="124"/><small>BPM</small></div>
+      <div><select id="key"></select><small>KEY</small></div>
+      <div><select id="snap"><option value="4">Bar</option><option value="1">Beat</option><option value="0.25" selected>1/16</option><option value="0">Off</option></select><small>SNAP</small></div>
+    </div>
+    <div class="tgroup">
+      <div class="knobslot" id="swingknob"></div>
+      <div class="knobslot" id="masterknob"></div>
+      <canvas id="mastermeter" width="14" height="44"></canvas>
+      <div class="levelbox">
+        <div id="cliplight" class="cliplight" title="Master clip / overs — click to reset">CLIP</div>
+        <div id="grread" class="grread" title="How hard the master limiter is working">LIM 0.0</div>
+        <div id="lufsread" class="grread" title="Short-term loudness (BS.1770, 3 s)">— LUFS</div>
+        <button id="earguard" class="earguard on" title="Pull the volume down automatically when the output gets painfully loud">EAR GUARD</button>
+      </div>
+    </div>
+    <div class="tgroup right">
+      <input id="projname" value="untitled" spellcheck="false" title="Project name"/>
+      <button id="save" title="Save (Cmd/Ctrl+S)">Save</button>
+      <select id="load"><option value="">Open…</option></select>
+      <button id="export" title="Render the cycle region (or the whole song) to WAV">Bounce</button>
+      <a href="/" class="lablink">Lab ↗</a>
+    </div>
+  </header>
+
+  <div class="main">
+    <!-- ===== browser + groove generator ===== -->
+    <aside class="browser">
+      <div class="panel groove">
+        <div class="ptitle">PRODUCE · GENERATORS</div>
+        <div class="tabs" id="tabs">
+          <button data-tab="chat" class="on">CHAT</button><button data-tab="song">SONG</button><button data-tab="chords">CHORDS</button><button data-tab="melody">MELODY</button>
+          <button data-tab="drums">DRUMS</button><button data-tab="bass">BASS</button><button data-tab="guitar">GUITAR</button><button data-tab="sound">SOUND</button>
+          <button data-tab="arrange">ARRANGE</button><button data-tab="fx">FX</button><button data-tab="mix">MIX</button>
+          <button data-tab="master">MASTER</button><button data-tab="levels">LEVELS</button><button data-tab="lyrics">LYRICS</button><button data-tab="duet">DUET</button><button data-tab="voice">VOICE</button><button data-tab="hits">HITS</button><button data-tab="sounds">SOUNDS</button>
+        </div>
+
+        <div class="tab" data-tab="chat">
+          <div id="chatlog" class="chatlog"><div class="msg bot">Tell me what you want, typed or out loud: "dark dubstep at 140, sparse, big break at bar 33", "make the bass wobblier", "hit every 8th downbeat", "it's too busy".</div></div>
+          <div class="chatrow">
+            <textarea id="chatin" rows="2" placeholder="say or type…"></textarea>
+            <div class="chatbtns"><button id="mic" title="Talk (hold Space-free: click to start/stop)">🎙</button><button id="chatsend" class="acc">Send</button></div>
+          </div>
+          <label class="chk"><input id="handsfree" type="checkbox" checked/> send when I stop talking</label>
+          <p class="tip" id="mictip">Voice uses your browser's speech recognition (Safari and Chrome send the audio to Apple's or Google's servers to transcribe it). The producer itself runs on your local Ollama.</p>
+        </div>
+
+        <div class="tab" data-tab="song" hidden>
+          <p class="tip">One click, every stage: chords → drums → bass → melody → sounds → arrangement → transitions → mix → master.</p>
+          <div class="grid2">
+            <label style="grid-column:1/3">Genres (pick several to bend them)<div id="sgenres" class="chips"></div><select id="sgenre" hidden></select><span id="blendinfo" class="status"></span></label>
+            <label>Mood<select id="smood"><option value="auto">auto</option></select></label>
+            <label>Key<select id="skey"><option value="random">random</option></select></label>
+            <label>Length<select id="slen"><option value="short">short</option><option value="medium" selected>medium</option><option value="long">long</option></select></label>
+          </div>
+          <div class="btnrow"><button id="songgo" class="acc">Make a full song</button></div>
+        </div>
+
+        <div class="tab" data-tab="chords" hidden>
+          <div class="grid2">
+            <label>Mood<select id="cmood"></select></label>
+            <label>Rhythm<select id="crhythm"><option value="pad">pad (held)</option><option value="stabs">stabs</option><option value="pulse">pulse 8ths</option><option value="arp">arpeggio</option></select></label>
+            <label>Bars / chord<select id="cbars"><option value="1">1</option><option value="2">2</option></select></label>
+            <label>Sound<select id="csound"><optgroup label="synth"><option>pad</option><option>keys</option><option>pluck</option></optgroup><optgroup label="instruments"><option value="piano">piano</option><option value="epiano">electric piano</option><option value="organ">organ</option><option value="strings">strings</option><option value="choir">choir</option><option value="harp">harp</option><option value="pizz">pizzicato</option></optgroup></select></label>
+          </div>
+          <label class="chk"><input id="c7" type="checkbox"/> 7th chords</label>
+          <div class="btnrow"><button id="chordgo" class="acc">Generate chords</button></div>
+          <div id="chordnames" class="status"></div>
+        </div>
+
+        <div class="tab" data-tab="melody" hidden>
+          <p class="tip">Writes a 2-bar motif and its answer over the current chords (chord tones on the strong beats).</p>
+          <div class="grid2"><label>Sound<select id="msound"><optgroup label="synth"><option>lead</option><option>pluck</option><option>keys</option></optgroup><optgroup label="instruments"><option value="piano">piano</option><option value="epiano">electric piano</option><option value="flute">flute</option><option value="clarinet">clarinet</option><option value="brass">brass</option><option value="vibes">vibraphone</option><option value="marimba">marimba</option><option value="glock">glockenspiel</option><option value="bells">bells</option><option value="kalimba">kalimba</option><option value="steelpan">steel pan</option><option value="harp">harp</option><option value="strings">strings</option><option value="choir">choir</option><option value="organ">organ</option></optgroup></select></label></div>
+          <div class="knobrow" id="mknobs"></div>
+          <div class="btnrow"><button id="melgo" class="acc">Generate melody</button></div>
+        </div>
+
+        <div class="tab" data-tab="drums" hidden>
+          <div class="grid2">
+            <label>Style<select id="gstyle"></select></label>
+            <label>Bars<select id="gbars"><option>1</option><option selected>2</option><option>4</option></select></label>
+            <label>Kit<select id="gkit"><option value="auto">auto (style)</option><option value="808">808</option><option value="909">909</option><option value="dubstep">Dubstep</option><option value="pulsar">Pulsar</option></select></label>
+          </div>
+          <div class="knobrow" id="gknobs"></div>
+          <div class="grid2">
+            <label class="chk"><input id="gfill" type="checkbox" checked/> fill</label>
+            <label class="chk"><input id="gbass" type="checkbox" checked/> bassline</label>
+          </div>
+          <div class="btnrow">
+            <button id="ggen" class="acc">Generate groove</button>
+            <button id="gmut" title="Change ~20% of the drum clip">Mutate</button>
+          </div>
+          <div class="sub">ACE MUSIC · AUDIO GROOVE <span id="acestate" class="pill">…</span></div>
+          <textarea id="acecaption" rows="2" placeholder="extra description (instruments, mood)…"></textarea>
+          <div class="grid2">
+            <label class="chk"><input id="acestems" type="checkbox" checked/> split to stems</label>
+            <label>Bars<select id="acebars"><option>4</option><option selected>8</option><option>16</option></select></label>
+          </div>
+          <div class="btnrow"><button id="acegen" class="acc" disabled>Generate audio</button></div>
+        </div>
+
+        <div class="tab" data-tab="bass" hidden>
+          <div class="grid2">
+            <label>Style<select id="bstyle"><option value="house">offbeat (house)</option><option value="techno">rolling acid</option><option value="hiphop">follow the kick</option><option value="trap">808 glide</option><option value="dubstep">wobble</option></select></label>
+            <label>Sound<select id="bsound"><option value="keep">keep patch</option><option value="new">new patch</option><option value="upright">upright bass</option><option value="synth">back to synth</option></select></label>
+          </div>
+          <p class="tip">Follows the chords' roots when there are chords, the key otherwise, and locks to the drum clip's kick.</p>
+          <div class="btnrow"><button id="bassgo" class="acc">Generate bassline</button></div>
+        </div>
+
+        <div class="tab" data-tab="guitar" hidden>
+          <p class="tip">A synthesized, double-tracked guitar through five amp models: chugs, gallops, tremolo picking, bends, slides, vibrato, pinch harmonics, dead-note scratches, strums, arpeggios and leads, across 46 riff styles.</p>
+          <div class="grid2">
+            <label>Family<select id="rcat"></select></label>
+            <label>Riff<select id="rstyle"></select></label>
+            <label>Amp<select id="ramp"><option value="clean">clean</option><option value="crunch">crunch</option><option value="highgain">high gain</option><option value="fuzz">fuzz</option><option value="acoustic">acoustic</option></select></label>
+            <label>Tuning<select id="rtuning"></select></label>
+          </div>
+          <div id="rabout" class="tip"></div>
+          <label class="chk"><input id="rauto" type="checkbox" checked/> use the style's amp and tuning</label>
+          <label class="chk"><input id="rfollow" type="checkbox" checked/> follow the chords</label>
+          <div class="grid2"><label>Bars<select id="rbars"><option>1</option><option selected>2</option><option>4</option></select></label></div>
+          <div class="knobrow" id="rknobs"></div>
+          <div class="btnrow"><button id="riffgo" class="acc">Generate riff</button><button id="riffrand" title="A random style from this family">Surprise me</button></div>
+        </div>
+
+        <div class="tab" data-tab="sound" hidden>
+          <p class="tip">Designs a new patch for the selected PULSAR-16 track, in the character of its role.</p>
+          <div class="grid2"><label>Role<select id="prole"><option>bass</option><option>pad</option><option>keys</option><option>pluck</option><option>lead</option></select></label></div>
+          <div class="btnrow"><button id="patchgo" class="acc">New patch</button><button id="patchvar" title="Nudge every setting a little">Variation</button></div>
+        </div>
+
+        <div class="tab" data-tab="arrange" hidden>
+          <p class="tip">Turns the current loop into a song: intro, build, drop, break, drop, outro. Each part brings elements in and out; pattern tracks are rewritten, audio tracks stay.</p>
+          <div class="grid2"><label>Length<select id="alen"><option value="short">short</option><option value="medium" selected>medium</option><option value="long">long</option></select></label></div>
+          <label class="chk"><input id="afx" type="checkbox" checked/> add transitions</label>
+          <div class="btnrow"><button id="arrgo" class="acc">Arrange song</button></div>
+        </div>
+
+        <div class="tab" data-tab="fx" hidden>
+          <div class="btnrow"><button id="fxauto" class="acc" title="Risers into drops, impacts on them, downlifters into breaks">Add transitions</button></div>
+          <div class="grid2" style="margin-top:8px">
+            <label>Effect<select id="fxtype"><option value="riser">riser</option><option value="downlifter">downlifter</option><option value="impact">impact</option></select></label>
+            <label>Bars<select id="fxbars"><option>1</option><option selected>2</option><option>4</option></select></label>
+          </div>
+          <div class="btnrow"><button id="fxadd">Add at playhead</button></div>
+        </div>
+
+        <div class="tab" data-tab="mix" hidden>
+          <p class="tip">Sets levels, pans, EQ, compression and space for each track from its role (drums, bass, chords, lead, stems, FX).</p>
+          <div class="btnrow"><button id="mixgo" class="acc">Auto-mix</button><button id="mixreset">Flat mix</button></div>
+          <div class="btnrow"><button id="cleanbass" title="Mono, dry, rumble and 320 Hz mud cut; other parts high-passed out of its way">Clean bass</button><button id="sitback" title="Synths too loud or shrill: lower, darker, softer, further back">Synths back</button></div>
+        </div>
+
+        <div class="tab" data-tab="master" hidden>
+          <div class="grid2"><label>Target<select id="mtarget"><option value="club">club (≈ −9)</option><option value="stream" selected>streaming (≈ −14)</option><option value="warm">warm (≈ −12)</option></select></label></div>
+          <p class="tip">Renders the cycle region, measures its loudness, and sets the master EQ, glue compressor and maximizer to reach the target.</p>
+          <div class="btnrow"><button id="mastergo" class="acc">Auto-master</button><button id="masterrack">Master rack</button></div>
+          <h4 class="sub">EXPORT</h4>
+          <div class="grid2">
+            <label>Bounce<select id="bmode"><option value="studio" selected>Studio master (LUFS + true peak)</option><option value="heard">Mix as heard</option><option value="stems">Stems (zip)</option></select></label>
+            <label>Rate<select id="bsr"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="96000">96 kHz</option></select></label>
+            <label>Depth<select id="bbits"><option value="16">16-bit (dithered)</option><option value="24" selected>24-bit</option><option value="32">32-bit float</option></select></label>
+          </div>
+          <p class="tip">Studio master renders in 32-bit float with the browser's limiter bypassed, then the server normalises to the target loudness (BS.1770 LUFS), catches inter-sample peaks with a 4× oversampled look-ahead limiter at −1 dBTP and dithers. Stems are unmastered, one WAV per track, all starting at bar 1.</p>
+          <div class="btnrow"><button id="bouncego" class="acc">Bounce</button></div>
+        </div>
+
+        <div class="tab" data-tab="levels" hidden>
+          <p class="tip">Renders every track on its own and checks for clipping, overs, over-loud or over-squashed parts, clipped audio files, a slammed master and level jumps between sections.</p>
+          <div class="btnrow"><button id="scango" class="acc">Scan levels</button><button id="fixgo">Fix all</button></div>
+          <div id="issues" class="issues"></div>
+        </div>
+
+        <div class="tab" data-tab="duet" hidden>
+          <p class="tip">Hum a melody or beatbox a beat into your mic. It becomes notes on the <b>Duet</b> channel (or a bass line, or a drum pattern) at the current bar, on the grid and in the song's key. With "sing along" on, the song plays while you record, so you're duetting with it — use headphones.</p>
+          <div class="grid2">
+            <label>Turn it into<select id="dtarget"><option value="melody" selected>melody → Duet channel</option><option value="bass">bass line</option><option value="drums">drum pattern (beatbox)</option></select></label>
+            <label>Length<select id="dbars"><option value="1">1 bar</option><option value="2" selected>2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select></label>
+            <label>Octave<select id="doct"><option value="auto" selected>auto (fit the part)</option><option value="0">as hummed</option><option value="1">+1</option><option value="-1">−1</option></select></label>
+            <label>Timing<select id="dnudge" title="If notes land consistently late or early, shift the take and press Redo"><option value="-60">60 ms earlier</option><option value="-30">30 ms earlier</option><option value="0" selected>as recorded</option><option value="30">30 ms later</option><option value="60">60 ms later</option></select></label>
+            <label>Duet sound<select id="dsound"><option>lead</option><option>pluck</option><option>keys</option><option>pad</option></select></label>
+          </div>
+          <label class="chk"><input id="dalong" type="checkbox" checked/> sing along: play the song while I record</label>
+          <label class="chk"><input id="dsnap" type="checkbox" checked/> snap notes to the song's key</label>
+          <label class="chk"><input id="dkey" type="checkbox"/> set the song's key from my hum instead</label>
+          <div class="humlive"><div id="dnote" class="humnote">—</div><canvas id="dmeter" width="220" height="10"></canvas><div id="dcount" class="humcount"></div></div>
+          <div class="btnrow"><button id="drec" class="acc">● Record (1 bar count-in)</button><button id="dagain" disabled>Redo last take</button></div>
+          <div id="dresult" class="humresult"></div>
+          <h4 class="sub">TAP DRUMS</h4>
+          <p class="tip">Play the pads with the mouse, a finger, or keys <b>A S D F G H</b>. Record taps and they land on the 16th grid as a drum pattern.</p>
+          <div id="tpads" class="tpads"></div>
+          <div class="grid2"><label>Taps<select id="tmode"><option value="replace" selected>replace the pattern</option><option value="merge">add to the pattern</option></select></label><label>Length<select id="tbars"><option value="1">1 bar</option><option value="2" selected>2 bars</option><option value="4">4 bars</option></select></label></div>
+          <div class="humlive"><div id="tcount" class="humcount"></div></div>
+          <div class="btnrow"><button id="trec" class="acc">● Record taps (1 bar count-in)</button></div>
+          <div id="tresult" class="humresult"></div>
+          <p class="tip" id="dtip">The microphone only works on this Mac (http://127.0.0.1) or over https — browsers block it on plain-http remote addresses.</p>
+        </div>
+
+        <div class="tab" data-tab="voice" hidden>
+          <p class="tip">Teach the studio your voice. Record exercises (about 10–30 minutes in total, a few at a time is fine). The trainer checks each take and coaches your pitch. When the dataset is ready, Train builds a voice model, and "Re-sing in my voice" turns an ACE vocal into you.</p>
+          <div class="grid2"><label>Profile<input id="vprof" value="chad" spellcheck="false"/></label><label>Exercise<select id="vex"></select></label></div>
+          <div id="vprompt" class="vprompt"></div>
+          <div class="humlive"><div id="vnote" class="humnote">—</div><div id="vtarget" class="humcount"></div><canvas id="vmeter" width="160" height="10"></canvas></div>
+          <div class="btnrow"><button id="vrec" class="acc">● Record take</button><button id="vplayref" title="Hear the target notes">▶ Notes</button></div>
+          <div id="vres" class="humresult"></div>
+          <h4 class="sub">DATASET</h4>
+          <div id="vsum" class="humresult"></div>
+          <div id="vtakes" class="vtakes"></div>
+          <h4 class="sub">TRAIN</h4>
+          <div class="grid2"><label>Epochs<select id="vepochs"><option value="100">100 (quick test)</option><option value="200" selected>200</option><option value="400">400 (best)</option></select></label></div>
+          <div class="btnrow"><button id="vtrain" class="acc">Train my voice</button><button id="vconvert">Re-sing selected vocal in my voice</button></div>
+          <pre id="vlog" class="vlog"></pre>
+        </div>
+
+        <div class="tab" data-tab="hits" hidden>
+          <p class="tip">Take hit songs apart: tempo, key, the chord loop (and which well-known progression it is), the section structure, how fast the first chorus arrives, loudness. Analyse many and "Hit DNA" shows what they have in common. Then build a song on that formula.</p>
+          <h4 class="sub">ANALYSE</h4>
+          <div class="librow"><select id="hsrc"><option value="">A song from the Lab library…</option></select><button id="hgo" class="mini">Analyse</button></div>
+          <div class="librow"><input id="hgenre" placeholder="genre of these songs (optional, e.g. industrial, darkwave) — otherwise guessed from names" spellcheck="false"/></div>
+          <div class="librow"><input id="hfile" type="file" accept="audio/*,.mp3,.m4a,.wav,.aif,.aiff,.flac" multiple/></div>
+          <div class="librow"><input id="hfolder" placeholder="or a folder of songs — leave empty and press to browse" spellcheck="false"/><button id="hfolderGo" class="mini">Analyse folder…</button></div>
+          <div id="hprog" class="humresult"></div>
+          <div id="hreport" class="hreport"></div>
+          <h4 class="sub">HIT DNA <button id="hdnaReload" class="mini">↻</button></h4>
+          <div id="hdna" class="hreport"></div>
+          <div class="btnrow"><button id="hdnaGo" class="acc">Make a song from the DNA</button></div>
+          <div id="hsongs" class="vtakes"></div>
+          <h4 class="sub">GENRE LAB</h4>
+          <p class="tip">Pulsar studies a genre from the songs you've analysed and the loops in your library, then your own model chain explains it: <b>analyst</b> (strong tier) → <b>critic</b> checks every claim against the numbers (reasoning tier) → <b>synthesis</b> writes the genre profile and production rules (long-context tier). Models come from your OllamaRemote router.</p>
+          <div id="gchain" class="humresult"></div>
+          <div class="librow"><input id="gname" placeholder="study a genre: industrial, darkwave, dubstep…" spellcheck="false"/><button id="gstudy" class="mini">Study</button></div>
+          <div id="glist" class="vtakes"></div>
+          <div id="gprof" class="hreport"></div>
+          <h4 class="sub">FORMULA LIBRARY</h4>
+          <div class="grid2"><label>Progression<select id="hpat"></select></label><label>Structure<select id="hstruct"></select></label></div>
+          <div class="btnrow"><button id="hpatGo" class="acc">Build it</button></div>
+          <p class="tip">Building uses your current genre (SONG tab) for drums and sounds, the progression for the chords, and the structure for the arrangement. Detection is an estimate: busy mixes, key changes and borrowed chords can fool it; the report says how sure it is.</p>
+        </div>
+
+        <div class="tab" data-tab="sounds" hidden>
+          <p class="tip">Your sample and loop libraries: Logic's Apple Loops, Logic's sound library, and any pack folders you add. Search, preview, then add a loop to the song (stretched to the song's tempo) or load a one-shot into the drum kit or a sampler track.</p>
+          <div class="librow"><input id="sfolder" placeholder="pack folder — leave empty and press Add to browse" spellcheck="false"/><button id="sfolderAdd" class="mini">Add…</button><button id="sscan" class="mini" title="Re-scan all folders">Scan</button></div>
+          <div class="librow"><input id="spkg" placeholder="folder of packs (.pkg .mpkg .dmg .zip or plain folders) — empty = browse" spellcheck="false"/><button id="spkgGo" class="mini">Import packs…</button><button id="srexGo" class="mini" title="Convert ReCycle .rx2/.rex/.rcy loops to WAV (uses the folder in the box, or asks)">Convert REX…</button></div>
+          <div id="snote" class="humresult"></div>
+          <div id="sroots" class="humresult"></div>
+          <div class="librow"><input id="sq" placeholder="search: kick, dark pad, 808, guitar 120…" spellcheck="false"/></div>
+          <div class="grid2"><label>Type<select id="stype"><option value="">all</option><option value="loop">loops</option><option value="oneshot">one-shots</option></select></label>
+            <label>Category<select id="scat"><option value="">all</option><option>drums</option><option>kick</option><option>snare</option><option>hat</option><option>clap</option><option>percussion</option><option>bass</option><option>keys</option><option>synth</option><option>pad</option><option>guitar</option><option>strings</option><option>brass</option><option>vocal</option><option>fx</option></select></label></div>
+          <label class="chk"><input id="snear" type="checkbox"/> loops near the song's tempo (±8 BPM)</label>
+          <div id="slist" class="slist"></div>
+          <h4 class="sub">MAKE A SONG FROM MY LOOPS</h4>
+          <div class="grid2"><label>Style words<input id="lgwords" placeholder="e.g. dubstep · hip hop · techno dark" spellcheck="false"/></label><label>Structure<select id="lgstruct"></select></label></div>
+          <label class="chk"><input id="lgkeep" type="checkbox"/> keep my song's tempo and key (otherwise the loops decide)</label>
+          <div class="btnrow"><button id="lggo" class="acc">Generate from my loops</button><button id="lgagain" disabled>Again (different loops)</button></div>
+          <div id="lgres" class="hreport"></div>
+        </div>
+
+        <div class="tab" data-tab="lyrics" hidden>
+          <textarea id="ltheme" rows="2" placeholder="what the song is about…"></textarea>
+          <div class="btnrow"><button id="lyrgo" class="acc">Write lyrics</button></div>
+          <div class="librow"><select id="lsaved"><option value="">My lyrics…</option></select><button id="lsave" class="mini">Save</button><button id="ldel" class="mini" title="Moves it to output/_lyrics/_deleted">Remove</button></div>
+          <textarea id="lyrics" rows="7" placeholder="[verse] / [chorus] lyrics — write your own, paste them in, or generate"></textarea>
+          <h4 class="sub">YOUR MELODY</h4>
+          <p class="tip">Hum or sing the vocal tune (no words needed). ACE then sings the lyrics on your notes, at your pitch, in time with the song.</p>
+          <div class="grid2"><label>Length<select id="lhbars"><option value="4">4 bars</option><option value="8" selected>8 bars</option><option value="16">16 bars</option></select></label></div>
+          <label class="chk"><input id="lhalong" type="checkbox" checked/> play the song while I hum</label>
+          <label class="chk"><input id="lsnap" type="checkbox" checked/> snap to the song's key</label>
+          <div class="humlive"><div id="lnote" class="humnote">—</div><div id="lcount" class="humcount"></div></div>
+          <div class="btnrow"><button id="lhum" class="acc">🎙 Hum the vocal melody</button></div>
+          <label class="chk"><input id="lusehum" type="checkbox"/> sing my hummed melody (instead of a generated one)</label>
+          <div id="lhumres" class="humresult"></div>
+          <div class="grid2"><label>Lead voice<select id="lvoice"><option value="">ACE's choice</option><option value="diva">Diva (power, runs)</option><option value="angel">Angel (airy soprano)</option><option value="dreampop">Dream-pop (whispery)</option><option value="soul">Soul baritone</option><option value="falsetto">R&amp;B falsetto</option><option value="dark">Dark baritone</option><option value="rock">Gritty rock</option><option value="gospel">Gospel choir</option><option value="opera">Operatic soprano</option></select></label></div>
+          <label class="chk"><input id="lfollow" type="checkbox" checked/> sing over my song (its chords and a melody written for them)</label>
+          <label class="chk"><input id="lbm" type="checkbox" checked/> beat-match new vocals (pinned to the grid every beat, so they never drift)</label>
+          <label class="chk"><input id="lstems" type="checkbox" checked/> add the vocal stem only</label>
+          <div class="btnrow"><button id="singgo" class="acc">Sing it (ACE)</button><button id="vocalclean" title="Gate out instrument bleed, cut rumble, tame sibilance, put a vocal chain on">Clean vocal</button></div>
+          <div class="btnrow"><button id="lbmgo" title="Finds the vocal's beats and time-stretches each one onto the project grid (pitch unchanged)">Beat-match selected vocal</button></div>
+          <div id="lbmres" class="humresult"></div>
+          <h4 class="sub">BACKING VOCALS</h4>
+          <div class="grid2"><label>Voice<select id="bvvoice"><option value="diva" selected>Diva (power, runs)</option><option value="angel">Angel (airy soprano)</option><option value="dreampop">Dream-pop (whispery)</option><option value="soul">Soul baritone</option><option value="falsetto">R&amp;B falsetto</option><option value="dark">Dark baritone</option><option value="rock">Gritty rock</option><option value="gospel">Gospel choir</option><option value="opera">Operatic soprano</option></select></label>
+            <label>Part<select id="bvpart"><option value="harmony">harmony on my lyrics</option><option value="oohs">oohs &amp; aahs on the chords</option><option value="echo">echo the line endings</option></select></label></div>
+          <div class="btnrow"><button id="bvgo" class="acc">Sing backing vocals (ACE)</button></div>
+          <p class="tip">Lands on its own track behind the lead (high-passed, wide, wetter, quieter), beat-matched. For an instant, no-ACE backing pad, add the <b>Diva</b>, <b>Male ooh</b> or <b>Whisper</b> instrument from + Instrument.</p>
+        </div>
+        <div id="acestatus" class="status"></div>
+      </div>
+      <div class="panel lib">
+        <div class="ptitle">LIBRARY <button id="libreload" class="mini" title="Refresh">↻</button></div>
+        <div id="library" class="libtree"></div>
+      </div>
+    </aside>
+
+    <!-- ===== arrangement (Logic-style tracks area) ===== -->
+    <section class="arrange">
+      <div class="arrtools">
+        <button id="addaudio" class="mini">+ Audio</button>
+        <button id="adddrums" class="mini">+ Drums</button>
+        <button id="addsynth" class="mini">+ PULSAR-16</button>
+        <button id="addguitar" class="mini">+ Guitar</button>
+        <button id="addduet" class="mini" title="A channel you fill by humming">+ Duet</button>
+        <select id="addinst" class="mini" title="Add an instrument track (it plays a part over the current chords)"><option value="">+ Instrument…</option><option value="piano">piano</option><option value="epiano">electric piano</option><option value="organ">organ</option><option value="strings">strings</option><option value="choir">choir</option><option value="harp">harp</option><option value="pizz">pizzicato</option><option value="flute">flute</option><option value="clarinet">clarinet</option><option value="brass">brass</option><option value="vibes">vibraphone</option><option value="marimba">marimba</option><option value="glock">glockenspiel</option><option value="bells">bells</option><option value="kalimba">kalimba</option><option value="steelpan">steel pan</option><option value="upright">upright bass</option><option value="diva">diva voice</option><option value="malevox">male ooh</option><option value="whisper">whisper voices</option></select>
+        <button id="addfx" class="mini">+ FX</button>
+        <button id="mastersel" class="mini">MASTER</button>
+        <span class="hintline">drag clips · drag edges to resize · Alt-drag copies · double-click a pattern lane for a new clip · Del removes · ⌘D duplicates</span>
+        <label class="zoom">zoom <input id="zoom" type="range" min="3" max="64" value="22"/></label>
+      </div>
+      <div class="arrbody">
+        <div class="heads" id="heads"><div class="rulerpad"></div></div>
+        <div class="lanes" id="lanescroll">
+          <div class="lanesinner" id="lanes">
+            <canvas id="ruler" class="ruler" height="38"></canvas>
+            <div id="tracklanes"></div>
+            <div id="playhead" class="playhead"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== rack (Reason-style device stack for the selected track) ===== -->
+  <section class="rackwrap">
+    <div class="rackhead"><span id="racktitle">RACK</span><span class="hintline">drag knobs up/down · shift = fine · double-click resets · click a device's power LED to bypass</span></div>
+    <div class="rack" id="rack"></div>
+  </section>
+</div>
+<script src="engine.js"></script>
+<script src="hum.js"></script>
+<script src="instruments.js"></script>
+<script src="studio.js"></script>
+</body>
+</html>

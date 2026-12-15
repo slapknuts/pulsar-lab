@@ -1,0 +1,50 @@
+# Python env and caches
+.venv/
+__pycache__/
+*.pyc
+
+# Runtime data: uploads, stems, renders, masters, the sound index, voice models
+uploads/
+output/
+
+# Logs and run state
+*.log
+.server-started
+
+# Secrets (none today; keep it that way)
+.env
+.env.*
+
+# Model weights, wherever they end up
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+*.index
+*.bin
+
+# Audio and sample content (Apple Loops, packs, REX, recordings): never commit
+*.wav
+*.aif
+*.aiff
+*.caf
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.rx2
+*.rex
+*.rcy
+*.pkg
+*.dmg
+*.zip
+
+# Personal launcher (machine-specific)
+scripts/pulsar-studio.launchd-backup
+
+# Local agent tooling state
+.ijfw/
+.claude/
+
+.DS_Store
