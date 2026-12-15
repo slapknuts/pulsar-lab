@@ -2,6 +2,14 @@
 
 Versions go up by 0.01 with each release: 0.55-beta, 0.56-beta, 0.57-beta, …
 
+## 0.56-beta — Dec 15, 2026
+
+- **Exports keep the human feel.** Bounces, stems and masters used to switch HUMAN off, so every exported drum
+  hit sat exactly on the grid. They now use the same HUMAN setting as playback.
+- **Wider HUMAN range.** HUMAN now spreads drum hits up to ±20 ms (about ±6 ms at the default 0.3), up from
+  ±1.8 ms at most at the default. Most hits stay near the grid. The kick stays tightest (40% of the spread),
+  snare and clap get 75%, and hats and percussion get all of it.
+
 ## 0.55-beta — Dec 15, 2026
 
 First versioned release.

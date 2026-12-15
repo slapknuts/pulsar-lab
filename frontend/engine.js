@@ -1164,6 +1164,10 @@
 
   // ---------- scheduling ----------
   const swingOffset = (step, swing, stepDur) => (step % 2 === 1 ? swing * stepDur * 0.66 : 0);
+  // Human timing: HUMAN 0..1 spreads hits up to ±20 ms (±6 ms at the default 0.3), on a triangular curve so most hits
+  // land near the grid. A drummer keeps the kick tightest and lets hats and percussion float the most.
+  const HUMAN_SPREAD = { kick: 0.4, snare: 0.75, clap: 0.75, chat: 1, ohat: 1, perc: 1 };
+  const humanOffset = (human, voice) => (Math.random() - Math.random()) * 0.02 * human * (HUMAN_SPREAD[voice] ?? 1);
 
   /** Everything that starts in [fromBeat, toBeat): audio clips (from their offset), drum hits and synth notes.
    *  `timeOf(beat)` maps arrangement beats to context time. Returns the started audio sources. */
@@ -1220,7 +1224,7 @@
               for (const v of DRUM_VOICES) {
                 const vel = pat.lanes[v][local];
                 if (!vel) continue;
-                const jitter = human ? (Math.random() - 0.5) * human * 0.012 : 0;
+                const jitter = human ? humanOffset(human, v) : 0;
                 const t = Math.max(ctx.currentTime, when + jitter);
                 playDrum(ctx, chain.input, v, t, vel, track.devices.kit);
                 if (v === "kick" && audibleTrack(project, track)) kicks.push(t);
@@ -1399,7 +1403,8 @@
       chains[t.id] = buildChain(ctx, t, dest, project.bpm); updateChain(ctx, chains[t.id], t, project.bpm, opts.solo ? true : audible[t.id]);
     }
     const timeOf = (b) => 0.05 + (b - fromBeat) * 60 / project.bpm;
-    scheduleRange(ctx, { ...project, humanize: 0 }, chains, buffers, fromBeat, toBeat, timeOf, fromBeat, { loopEnd: toBeat });
+    // exports keep the HUMAN feel: a bounce or master should sound like playback, not a quantized grid
+    scheduleRange(ctx, project, chains, buffers, fromBeat, toBeat, timeOf, fromBeat, { loopEnd: toBeat });
     return ctx.startRendering();
   }
   /** Peak / RMS / crest in dB, overs (samples past full scale), flat-top clipping, DC offset. skipTail: seconds of render tail to ignore. */
