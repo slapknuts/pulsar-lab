@@ -24,6 +24,12 @@ AUDIO = {".wav", ".aif", ".aiff", ".caf", ".mp3", ".m4a", ".flac"}
 DEFAULT_ROOTS = ["/Library/Audio/Apple Loops", "~/Library/Audio/Apple Loops", "/Library/Application Support/Logic",
                  "~/Music/Audio Music Apps/Apple Loops", "~/Music/Audio Music Apps/Samples", "~/Music/Samples"]
 NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+INDEX_V = 2  # bump when describe() learns to read something new; older entries are read again on the next scan
+# Apple Loops CAFs keep their labels (category, beat count, key, genre, descriptors) in a uuid chunk after the audio
+APPLE_LOOP_UUID = bytes.fromhex("29819273b5bf4aefb78d62d1ef90bb2c")
+APPLE_CAT = {"drums": "drums", "percussion": "percussion", "bass": "bass", "vocals": "vocal", "guitars": "guitar",
+             "sound effect": "fx", "strings": "strings", "horn/wind": "brass", "brass": "brass", "woodwind": "brass",
+             "texture/atmosphere": "pad", "mallets": "keys", "keyboards": "keys"}
 CATS = [  # (category, words in the path that mean it); the first match wins, so specific before general
     ("kick", ["kick", "bd ", "bassdrum", "bass drum"]), ("snare", ["snare", "snr", "rim"]), ("clap", ["clap"]),
     ("hat", ["hihat", "hi-hat", "hi hat", "hat", "cymbal", "ride", "crash"]), ("percussion", ["perc", "conga", "bongo", "shaker", "tamb", "tom", "cowbell"]),
@@ -85,7 +91,9 @@ class Library:
         self.state.update(running=True, done=0, found=0, current="")
         old = {i["path"]: i for i in self.items}
         items, seen = [], set()
-        roots = [r["path"] for r in self.roots() if r["exists"]]
+        allroots = self.roots()
+        roots = [r["path"] for r in allroots if r["exists"]]
+        offline = [r["path"].rstrip(os.sep) + os.sep for r in allroots if not r["exists"] and r["custom"]]
         # a root inside another root is walked once (e.g. "Logic Addons" and "Logic Addons/Pulsar Unpacked")
         roots = [r for r in roots if not any(o != r and (r + os.sep).startswith(o.rstrip(os.sep) + os.sep) for o in roots)]
         try:
@@ -107,7 +115,7 @@ class Library:
                         except OSError:
                             continue
                         prev = old.get(p)
-                        if prev and prev.get("mtime") == int(st.st_mtime):
+                        if prev and prev.get("mtime") == int(st.st_mtime) and (ext != ".caf" or prev.get("v", 1) >= INDEX_V):
                             items.append(prev)
                         else:
                             try:
@@ -116,6 +124,10 @@ class Library:
                                 continue
                         self.state["found"] = len(items)
                     self.state["done"] += 1
+            # a drive that isn't mounted keeps its entries; they come back to life when it's plugged in again
+            online = [r.rstrip(os.sep) + os.sep for r in roots]
+            items += [i for i in self.items if i["path"] not in seen and any(i["path"].startswith(o) for o in offline)
+                      and not any(i["path"].startswith(o) for o in online)]
             self.items = items; self.by_id = {i["id"]: i for i in items}
             (self.dir / "index.json").write_text(json.dumps(items))
         finally:
@@ -592,9 +604,31 @@ def _read_chunks(p, ext):
                                 except ValueError: pass
                             if "key" in k and v:
                                 meta["keytxt"] = v
+                elif cid == b"uuid" and 16 <= size < 200000:
+                    d = f.read(size)
+                    if d[:16] == APPLE_LOOP_UUID:
+                        parts = d[20:].split(b"\0"); kv = dict(zip(parts[0::2], parts[1::2]))
+                        a = {k.decode("latin-1").lower(): v.decode("latin-1").strip() for k, v in kv.items() if k}
+                        meta["apple"] = a
+                        try:
+                            if int(a.get("beat count") or 0) > 0:
+                                meta["beats"] = int(a["beat count"]); meta["loop"] = True
+                        except ValueError:
+                            pass
+                        meta["tags"] = " ".join(a.get(k, "") for k in ("category", "subcategory", "genre", "descriptors")).replace(",", " ")[:300]
                 else:
-                    f.seek(size, 1)
+                    f.seek(size, 1)  # keep walking: the Apple label chunk comes after the audio data
     return meta
+
+
+def _apple_key(a):
+    """Apple Loops key signature + key type -> ("C#", "minor"|"major"|"both"|...) or (None, None)."""
+    mk = re.match(r"([A-G])([#b])?", a.get("key signature") or "")  # [VERIFY] odd values like "Bc" are read as B
+    if not mk:
+        return None, None
+    n = (mk.group(1) + (mk.group(2) or "")).replace("Db", "C#").replace("Eb", "D#").replace("Gb", "F#").replace("Ab", "G#").replace("Bb", "A#")
+    n = {"Cb": "B", "Fb": "E"}.get(n, n)
+    return (n, (a.get("key type") or "").lower() or None) if n in NOTE else (None, None)
 
 
 def describe(p, st, root):
@@ -615,14 +649,22 @@ def describe(p, st, root):
         v = int(next(g for g in mt.groups() if g))
         if 60 <= v <= 200:
             bpm = float(v)
-    cat = next((c for c, ws in CATS if any(w in " " + text + " " for w in ws)), "other")
+    a = m.get("apple") or {}
+    acat = (a.get("category") or "").lower()
+    cat = APPLE_CAT.get(acat)
+    if cat == "keys" and "synth" in (a.get("subcategory") or "").lower():
+        cat = "synth"
+    cat = cat or next((c for c, ws in CATS if any(w in " " + text + " " for w in ws)), "other")
     loop = m.get("loop")
     if loop is None:
         loop = bool(bpm) or ("loop" in text) or (dur is not None and dur > 3.5 and cat not in ("kick", "snare", "clap", "hat", "fx"))
         if dur is not None and dur < 1.2:
             loop = False
-    key = None
-    if m.get("root") is not None and 0 < m["root"] < 128 and (loop or cat in ("bass", "keys", "synth", "pad", "guitar", "strings", "brass", "vocal")):
+    key, keytype = None, None
+    an, keytype = _apple_key(a)
+    if an:
+        key = an + (" minor" if keytype == "minor" else "")
+    if not key and m.get("root") is not None and 0 < m["root"] < 128 and (loop or cat in ("bass", "keys", "synth", "pad", "guitar", "strings", "brass", "vocal")):
         key = NOTE[m["root"] % 12] + (" minor" if m.get("scale") == 1 else "")
     mk = re.search(r"(?:^|[ _\-(])([A-G](?:#|b)?)\s?(m|min|minor|maj|major)?(?=$|[ _\-).])", name)
     if not key and mk:
@@ -634,5 +676,5 @@ def describe(p, st, root):
     beats = m.get("beats") or (round(dur * bpm / 60) if bpm and dur and loop else None)
     return {"id": sid, "path": p, "name": name, "pack": pack, "ext": ext, "mtime": int(st.st_mtime), "size": st.st_size,
             "dur": round(dur, 2) if dur else None, "bpm": round(bpm, 1) if bpm else None, "beats": beats, "key": key,
-            "root": m.get("root"), "kind": "loop" if loop else "oneshot", "cat": cat,
+            "root": m.get("root"), "kind": "loop" if loop else "oneshot", "cat": cat, "keytype": keytype, "v": INDEX_V,
             "search": f"{text} {cat} {'loop' if loop else 'one shot oneshot'} {key or ''} {int(bpm) if bpm else ''}".lower()}

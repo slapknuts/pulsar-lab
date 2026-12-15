@@ -70,6 +70,9 @@ mounted. That check was started overnight and never finished.
    `key` from key signature plus key type (`both` counts as either mode), and put category, subcategory, genre and
    descriptors into `cat` and `search`. Then rescan.
    *Done when:* the coverage check shows tempo for ~19.7k and key for ~12.5k of the local Apple CAFs.
+   **Done Dec 15:** 19,731 now have a tempo and 12,567 a key. The scan also re-reads CAFs indexed by the older
+   reader (index entries now carry `v: 2`), and it keeps entries from a drive that isn't mounted instead of
+   dropping them. The old index is saved as `output/_sounds/index.v1-backup.json`.
 2. **Never place a loop at an unknown tempo** (`/sounds/fit`, `compose`). When there's no tempo, estimate it from
    the duration at the nearest whole bar count (1, 2, 4 or 8 bars, 70–180 BPM). If that's ambiguous, leave the
    loop out of drums, bass, harmony and lead.
