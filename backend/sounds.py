@@ -24,7 +24,7 @@ AUDIO = {".wav", ".aif", ".aiff", ".caf", ".mp3", ".m4a", ".flac"}
 DEFAULT_ROOTS = ["/Library/Audio/Apple Loops", "~/Library/Audio/Apple Loops", "/Library/Application Support/Logic",
                  "~/Music/Audio Music Apps/Apple Loops", "~/Music/Audio Music Apps/Samples", "~/Music/Samples"]
 NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-INDEX_V = 2  # bump when describe() learns to read something new; older entries are read again on the next scan
+INDEX_V = 3  # bump when describe() learns to read something new; older entries are read again on the next scan
 # Apple Loops CAFs keep their labels (category, beat count, key, genre, descriptors) in a uuid chunk after the audio
 APPLE_LOOP_UUID = bytes.fromhex("29819273b5bf4aefb78d62d1ef90bb2c")
 APPLE_CAT = {"drums": "drums", "percussion": "percussion", "bass": "bass", "vocals": "vocal", "guitars": "guitar",
@@ -651,10 +651,15 @@ def describe(p, st, root):
             bpm = float(v)
     a = m.get("apple") or {}
     acat = (a.get("category") or "").lower()
-    cat = APPLE_CAT.get(acat)
+    # Apple's genre/descriptor words ("Grooving", "Electric") would trip the path-word matcher, so it sees the path only
+    path_text = rel.lower().replace("_", " ").replace("-", " ") if a else text
+    by_name = next((c for c, ws in CATS if any(w in " " + path_text + " " for w in ws)), "other")
+    cat = "other" if acat == "mixed" else APPLE_CAT.get(acat)  # Mixed = full little mixes: never a single part
     if cat == "keys" and "synth" in (a.get("subcategory") or "").lower():
         cat = "synth"
-    cat = cat or next((c for c, ws in CATS if any(w in " " + text + " " for w in ws)), "other")
+    if cat in ("keys", "synth") and by_name in ("bass", "pad"):  # "Synth Bass", "Synth Pad" filed under Keyboards
+        cat = by_name
+    cat = cat or by_name
     loop = m.get("loop")
     if loop is None:
         loop = bool(bpm) or ("loop" in text) or (dur is not None and dur > 3.5 and cat not in ("kick", "snare", "clap", "hat", "fx"))
@@ -662,12 +667,13 @@ def describe(p, st, root):
             loop = False
     key, keytype = None, None
     an, keytype = _apple_key(a)
-    if an:
+    atonal = keytype in ("neither", "any")  # Apple marks these as fitting no key / every key: don't give them one
+    if an and not atonal:
         key = an + (" minor" if keytype == "minor" else "")
-    if not key and m.get("root") is not None and 0 < m["root"] < 128 and (loop or cat in ("bass", "keys", "synth", "pad", "guitar", "strings", "brass", "vocal")):
+    if not key and not atonal and m.get("root") is not None and 0 < m["root"] < 128 and (loop or cat in ("bass", "keys", "synth", "pad", "guitar", "strings", "brass", "vocal")):
         key = NOTE[m["root"] % 12] + (" minor" if m.get("scale") == 1 else "")
     mk = re.search(r"(?:^|[ _\-(])([A-G](?:#|b)?)\s?(m|min|minor|maj|major)?(?=$|[ _\-).])", name)
-    if not key and mk:
+    if not key and not atonal and mk:
         n = mk.group(1).replace("Db", "C#").replace("Eb", "D#").replace("Gb", "F#").replace("Ab", "G#").replace("Bb", "A#")
         if n in NOTE:
             key = n + (" minor" if (mk.group(2) or "").startswith("m") and mk.group(2) not in ("maj", "major") else "")
