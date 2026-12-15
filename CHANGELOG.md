@@ -2,6 +2,27 @@
 
 Versions go up by 0.01 with each release: 0.55-beta, 0.56-beta, 0.57-beta, …
 
+## 0.57-beta — Dec 15, 2026
+
+Loop songs that fit together.
+
+- **Every placed loop is stretched to the song's tempo.** Half- and double-time tempos are folded into 70–180 BPM.
+  A loop with no tempo gets one from its length when exactly one bar count (1, 2, 4 or 8 bars) fits; otherwise it's
+  left out of the drum, bass, harmony, lead and vocal parts. Stretches larger than ±25% are no longer used.
+- **One key.** Bass, harmony, lead and vocal loops need a known key within ±2 semitones of the song's key. Apple's
+  "both" key type counts as either mode.
+- **Loops written together.** Pulsar prefers loops from the same Apple song set (same folder, same first two words,
+  e.g. the "Glitter Nights" beat, bass, pad and synths). The first pick favours sets that can supply the most parts.
+  In a 20-song test, an average of 4.2 of 6 parts came from one set, up from 2.4.
+- **Unplugged drives are skipped.** Loop songs never pick a file on a drive that isn't mounted. The SOUNDS tab and
+  the loop-song result say how many sounds are offline.
+- **Stretched loops are cached under a new name**, so files made under the old rules aren't reused.
+
+Checked with 20 loop songs across 10 styles against a 208k-sound index: no loop without a usable tempo, no offline
+pick, and no pitched part more than 2 semitones from the key. All six parts were found every time.
+
+Restart the server after updating.
+
 ## 0.56-beta — Dec 15, 2026
 
 - **Exports keep the human feel.** Bounces, stems and masters used to switch HUMAN off, so every exported drum

@@ -260,16 +260,29 @@ class Library:
         return {"files": len(files), "dest": str(dest)}
 
     # ---- compose: choose loops that work together ----
+    def offline_prefixes(self):
+        """Folders of indexed sounds that aren't reachable right now (an unplugged drive)."""
+        return tuple(r["path"].rstrip(os.sep) + os.sep for r in self.roots() if not r["exists"])
+
     def compose(self, genre_words=(), bpm=None, key=None, seed=0, avoid=()):
         """Pick a drum loop (two if possible: verse and chorus), bass, harmony, a lead/hook, a vocal and an fx,
-        all near the tempo, in (or close to) one key, preferring one pack so they belong together."""
+        all at a tempo they can be stretched to, pitched parts within 2 semitones of one key, preferring loops
+        written together (an Apple song set), then one pack. Loops on drives that aren't mounted are skipped."""
         import random
         rnd = random.Random(seed)
-        loops = [i for i in self.items if i["kind"] == "loop" and i.get("dur") and i["dur"] >= 1.5 and i["id"] not in avoid]
+        offline = self.offline_prefixes()
+        loops, n_off = [], 0
+        for i in self.items:
+            if i["kind"] != "loop" or not i.get("dur") or i["dur"] < 1.5 or i["id"] in avoid:
+                continue
+            if offline and i["path"].startswith(offline):
+                n_off += 1
+                continue
+            loops.append(i)
         if not loops:
-            raise ValueError("no loops indexed yet: add or unpack your packs in SOUNDS first")
+            raise ValueError("no loops available: add or unpack your packs in SOUNDS first" + (f" ({n_off} are on a drive that isn't mounted)" if n_off else ""))
         words = [w.lower() for w in genre_words if w]
-        tempo_pool = [i["bpm"] for i in loops if i.get("bpm") and (not words or any(w in i["search"] for w in words))]
+        tempo_pool = [fit_bpm(i) for i in loops if fit_bpm(i) and (not words or any(w in i["search"] for w in words))]
         if not bpm:
             bpm = float(sorted(tempo_pool)[len(tempo_pool) // 2]) if tempo_pool else 120.0
         roles = {"drums": ("drums", "percussion"), "bass": ("bass",), "harmony": ("keys", "pad", "strings", "guitar"),
@@ -282,39 +295,68 @@ class Library:
             d = (NOTE.index(key.split()[0]) - NOTE.index(i["key"].split()[0])) % 12
             return d - 12 if d > 6 else d
 
+        def fits(i, role):
+            if role == "fx":
+                return True
+            fb = fit_bpm(i)
+            if not fb or not 0.8 < bpm / fb < 1.25:  # unknown tempo, or a stretch big enough to smear
+                return False
+            if role in pitched:
+                if not i.get("key"):
+                    return False
+                if key and abs(semis(i)) > 2:
+                    return False
+            return True
+
         def score(i, role, anchor):
             sc = rnd.random() * 1.5
             if words and any(w in i["search"] for w in words):
                 sc += 4
-            if i.get("bpm"):
-                r = bpm / i["bpm"]
-                sc += 3 if abs(r - 1) < 0.03 else 2 if abs(r - 1) < 0.1 else 0 if 0.8 < r < 1.25 else -4  # big stretches sound bad
-            if role in pitched:
-                if not i.get("key"):
-                    sc -= 1
-                else:
-                    st = abs(semis(i)); sc += 2 - 0.6 * st  # small transpositions only
-                    if key and i["key"].endswith("minor") != key.endswith("minor"):
-                        sc -= 1
-            if anchor and i["pack"] == anchor:
-                sc += 2.5
+            fb = fit_bpm(i)
+            if fb:
+                r = bpm / fb
+                sc += 3 if abs(r - 1) < 0.03 else 2 if abs(r - 1) < 0.1 else 0
+                if fb != i.get("bpm"):
+                    sc -= 0.5  # estimated or folded tempo: slightly less sure
+            if role in pitched and i.get("key"):
+                sc += 2 - 0.6 * abs(semis(i))
+                if key and i.get("keytype") != "both" and i["key"].endswith("minor") != key.endswith("minor"):
+                    sc -= 1.5
+            if not anchor:
+                sc += 1.2 * len(set_roles.get(song_set(i), ()))
+            else:
+                if song_set(i) == anchor[0]:
+                    sc += 5  # written to play together
+                elif i["pack"] == anchor[1]:
+                    sc += 2.5
             return sc
+
+        # how many parts each song set could supply at this tempo: the first pick prefers sets that can fill the song
+        set_roles = {}
+        for i in loops:
+            for role, cats in roles.items():
+                if role != "fx" and i["cat"] in cats and fits(i, "drums"):  # tempo check only; the key isn't set yet
+                    set_roles.setdefault(song_set(i), set()).add(role)
 
         picks, anchor = {}, None
         for role in ("drums", "harmony", "bass", "lead", "vocal", "fx"):
-            cand = [i for i in loops if i["cat"] in roles[role] and all(i["id"] != p["id"] for ps in picks.values() for p in ps)]
+            taken = {p["id"] for ps in picks.values() for p in ps}
+            cand = [i for i in loops if i["cat"] in roles[role] and i["id"] not in taken and fits(i, role)]
+            cand.sort(key=lambda i: -score(i, role, anchor))
+            cand = [i for i in cand[:40] if os.path.exists(i["path"])]  # last check: the file is really there
             if not cand:
                 continue
-            cand.sort(key=lambda i: -score(i, role, anchor))
             if not key and role == "harmony" and cand[0].get("key"):
                 key = cand[0]["key"] if cand[0]["key"].endswith("minor") else cand[0]["key"] + " major"
             n = 2 if role == "drums" and len(cand) > 1 else 1
             picks[role] = cand[:n]
             if anchor is None:
-                anchor = cand[0]["pack"]
+                anchor = (song_set(cand[0]), cand[0]["pack"])
         key = key or "A minor"
-        out = {r: [{k: v for k, v in i.items() if k != "search"} | {"semitones": semis(i) if r in pitched else 0} for i in ps] for r, ps in picks.items()}
-        return {"bpm": round(bpm, 1), "key": key if (" " in key) else key + " major", "loops": out, "anchor_pack": anchor}
+        out = {r: [{k: v for k, v in i.items() if k != "search"} | {"semitones": semis(i) if r in pitched else 0, "fit_bpm": fit_bpm(i)} for i in ps]
+               for r, ps in picks.items()}
+        return {"bpm": round(bpm, 1), "key": key if (" " in key) else key + " major", "loops": out,
+                "anchor_pack": anchor[1] if anchor else None, "offline": n_off}
 
     def add_file(self, path):
         """Index one new file right away (no full rescan)."""
@@ -619,6 +661,28 @@ def _read_chunks(p, ext):
                 else:
                     f.seek(size, 1)  # keep walking: the Apple label chunk comes after the audio data
     return meta
+
+
+def fit_bpm(i):
+    """The tempo a loop is stretched from. Half- and double-time labels are folded into 70-180 BPM, and a loop with
+    no tempo gets one from its length if exactly one whole bar count (1, 2, 4 or 8 bars of 4/4) lands in range."""
+    b = i.get("bpm")
+    if b:
+        while b < 70:
+            b *= 2
+        while b > 180:
+            b /= 2
+        return round(b, 2)
+    dur = i.get("dur")
+    if not dur or i.get("kind") != "loop":
+        return None
+    est = [bars * 4 * 60 / dur for bars in (1, 2, 4, 8) if 70 <= bars * 4 * 60 / dur <= 180]
+    return round(est[0], 2) if len(est) == 1 else None  # two bar counts fit = can't tell, so don't guess
+
+
+def song_set(i):
+    """Loops written together: same folder, same first two words ("Glitter Nights Beat", "Glitter Nights Synth Pad")."""
+    return (os.path.dirname(i["path"]), " ".join(i["name"].split()[:2]).lower())
 
 
 def _apple_key(a):

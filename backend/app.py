@@ -822,10 +822,11 @@ def sounds_fit():
     if x is None:
         return jsonify({"error": "couldn't decode this file (needs afconvert/ffmpeg)"}), 500
     REPAIRED.mkdir(exist_ok=True)
-    name = f"snd-{i['id']}-{int(round(bpm * 10))}" + (f"-p{semis}" if semis else "")
+    name = f"snd-{i['id']}-{int(round(bpm * 10))}" + (f"-p{semis}" if semis else "") + "-f2"  # f2: fit_bpm rules (0.57)
     out = REPAIRED / f"{name}.wav"
     dur = len(x) / sr
-    ratio = i["bpm"] / bpm if i.get("bpm") else 1.0  # >1 = slower = longer
+    fb = _sounds.fit_bpm(i)  # folded or estimated tempo; the same one the picker used
+    ratio = fb / bpm if fb else 1.0  # >1 = slower = longer
     if out.exists():
         pass  # already made for this tempo and pitch
     elif abs(ratio - 1) < 0.001 and not semis:
@@ -837,7 +838,7 @@ def sounds_fit():
             x = resample(x, max(16, int(len(x) / f)), axis=0)
         y = beatmatch.wsola(x, sr, [0.0, len(x) / sr], [0.0, dur * ratio])
         levels._write_wav(out, y[: int(dur * ratio * sr)], sr, 24)
-    beats = i.get("beats") or (round(dur * i["bpm"] / 60) if i.get("bpm") else None)
+    beats = round(dur * fb / 60) if fb else i.get("beats")
     return jsonify({"url": f"/repaired/{name}.wav", "beats": beats, "ratio": round(ratio, 4), "name": i["name"]})
 
 

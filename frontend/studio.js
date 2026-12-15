@@ -2053,8 +2053,11 @@
     try {
       const d = await (await fetch("/sounds/roots")).json();
       const u = d.status.unpack;
-      const missing = d.roots.filter((r) => !r.exists).length;
+      const missing = d.roots.filter((r) => !r.exists && !r.custom).length;
+      const offline = d.roots.filter((r) => !r.exists && r.custom && r.count);
+      const offN = offline.reduce((a, r) => a + r.count, 0);
       $("#sroots").textContent = d.roots.filter((r) => r.exists).map((r) => `✓ ${r.path.replace(/^(\/(Users|home)\/[^/]+|\/root)(?=\/)/, "~")} (${r.count})`).join("\n") +
+        (offN ? `\n⚠ offline: ${offN} sounds on a drive that isn't mounted (${[...new Set(offline.map((r) => r.path.split("/").slice(0, 3).join("/")))].join(", ")}); loop songs skip them until it's plugged in` : "") +
         (missing ? `\n(${missing} usual Logic/Apple Loops place${missing > 1 ? "s" : ""} not found on this Mac)` : "") +
         (d.status.running ? `\nscanning… ${d.status.found} sounds so far` : `\n${d.total} sounds indexed`) +
         (u ? `\n${d.status.unpacking ? "importing" : "imported"} ${u.done}/${u.total} packs → ${u.dest} (${u.files} audio files)` +
@@ -2192,7 +2195,7 @@
       sel = { track: P.tracks[0].id, clip: null }; render();
       loopSong = d;
       $("#lgres").innerHTML = `<b>${P.bpm} BPM · ${P.key}</b>${d.anchor_pack ? ` · mostly from “${d.anchor_pack}”` : ""}\n` + fitted.map((f) => `${f.role.padEnd(8)} ${f.it.name}  <span style="opacity:.6">${f.it.pack}${f.it.bpm ? ` · ${Math.round(f.it.bpm)}→${P.bpm}` : ""}${f.it.semitones ? ` · ${f.it.semitones > 0 ? "+" : ""}${f.it.semitones} st` : ""}</span>`).join("\n") +
-        `\n${P.sections.map((x) => x.name).join(" → ")}` + (Object.keys(d.loops).length < 4 ? `\n(only found loops for: ${Object.keys(d.loops).join(", ")} — add more packs or loosen the style words)` : "");
+        `\n${P.sections.map((x) => x.name).join(" → ")}` + (d.offline ? `\n(${d.offline} loops skipped: their drive isn't mounted)` : "") + (Object.keys(d.loops).length < 4 ? `\n(only found loops for: ${Object.keys(d.loops).join(", ")} — add more packs or loosen the style words)` : "");
       say(`song built from your loops: ${fitted.length} loops, ${at / 4} bars`); seek(0);
     } catch (e) { $("#lgres").textContent = "⚠ " + e.message; say("loop song failed: " + e.message, true); console.error(e); }
     $("#lggo").disabled = false; $("#lgagain").disabled = false;
