@@ -184,8 +184,7 @@
     $("#lanes").style.width = W + "px";
     for (const t of P.tracks) {
       const lane = el("div", "lane"); lane.style.width = W + "px"; lane.dataset.track = t.id;
-      const g = el("canvas", "grid"); lane.appendChild(g);
-      requestAnimationFrame(() => drawGrid(g, W));
+      gridBackground(lane);
       for (const c of t.clips) lane.appendChild(clipEl(t, c));
       lane.addEventListener("pointerdown", (e) => { if (e.target === lane) { sel = { track: t.id, clip: null }; renderHeads(); highlightClips(); renderRack(); } });
       lane.addEventListener("dblclick", (e) => {
@@ -202,15 +201,15 @@
     if (!P.tracks.length) box.innerHTML = `<div class="empty">No tracks yet. Generate a groove on the left, add a stem from the Library, or use + Audio / + Drums / + PULSAR-16.</div>`;
     positionPlayhead();
   }
-  function drawGrid(c, W) {
-    const dpr = devicePixelRatio || 1; c.width = W * dpr; c.height = trackH * dpr; c.style.width = W + "px"; c.style.height = trackH + "px";
-    const g = c.getContext("2d"); g.scale(dpr, dpr);
-    const lp = P.loop;
-    if (lp.on) { g.fillStyle = "rgba(255,207,74,.04)"; g.fillRect(lp.start * pxPerBeat, 0, (lp.end - lp.start) * pxPerBeat, trackH); }
-    for (let b = 0; b * pxPerBeat < W; b++) {
-      g.fillStyle = b % 4 === 0 ? "#2c2f35" : "#202328";
-      g.fillRect(Math.round(b * pxPerBeat), 0, 1, trackH);
-    }
+  // Beat and bar lines as a CSS background: a canvas as wide as a long song at high zoom passes the browser's
+  // canvas size limit (32,767 px), and then draws nothing (Brave shows a broken-image icon instead).
+  function gridBackground(lane) {
+    const bar = 4 * pxPerBeat, lp = P.loop, imgs = [
+      `repeating-linear-gradient(90deg, #2c2f35 0 1px, transparent 1px ${bar}px)`,
+      `repeating-linear-gradient(90deg, #202328 0 1px, transparent 1px ${pxPerBeat}px)`,
+    ];
+    if (lp.on) imgs.push(`linear-gradient(90deg, transparent ${lp.start * pxPerBeat}px, rgba(255,207,74,.04) ${lp.start * pxPerBeat}px ${lp.end * pxPerBeat}px, transparent ${lp.end * pxPerBeat}px)`);
+    lane.style.backgroundImage = imgs.join(", ");
   }
   function emptyDrums(bars) { const steps = bars * 16, lanes = {}; for (const v of E.DRUM_VOICES) lanes[v] = new Array(steps).fill(0); return { steps, lanes, ratchet: 0 }; }
 

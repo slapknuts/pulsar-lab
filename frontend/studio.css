@@ -84,7 +84,6 @@ textarea{width:100%;resize:vertical;font:11px ui-sans-serif,system-ui,sans-serif
 .lanesinner{position:relative;min-height:100%}
 .ruler{position:sticky;top:0;z-index:5;display:block;background:#202226;border-bottom:1px solid #000;cursor:pointer}
 .lane{position:relative;height:var(--th,64px);border-bottom:1px solid #0d0e10}
-.lane canvas.grid{position:absolute;inset:0;pointer-events:none}
 .clip{position:absolute;top:3px;bottom:3px;border-radius:4px;overflow:hidden;cursor:grab;border:1px solid rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 .clip.sel{outline:2px solid #fff;outline-offset:-1px}
 .clip .cname{position:absolute;left:5px;top:2px;font-size:10px;font-weight:700;color:rgba(0,0,0,.75);white-space:nowrap;pointer-events:none;z-index:2}
