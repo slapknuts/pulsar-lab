@@ -2,6 +2,15 @@
 
 Versions go up by 0.01 with each release: 0.55-beta, 0.56-beta, 0.57-beta, …
 
+## 0.58-beta — Dec 15, 2026
+
+Documentation only; no code changes.
+
+- **FEATURES.md:** everything Pulsar does today, by area (getting started, Lab, Studio, loops and samples, vocals,
+  Voice Lab, mixing and export, AI help), with untested features marked. It also lists the planned releases,
+  unscheduled feature requests, open decisions and known issues.
+- **PLAN.md:** each planned release moves up one number (loop mix is now 0.59, plugins 0.63–0.64).
+
 ## 0.57-beta — Dec 15, 2026
 
 Loop songs that fit together.

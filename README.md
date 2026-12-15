@@ -10,7 +10,7 @@ in a browser, including from your phone over Tailscale.
   vocals through ACE Music, a level doctor, mastering and export, DUET (hum or beatbox into the mic), a voice lab
   using Applio, and hit-formula and genre tools.
 
-**Version 0.57-beta.** This is a personal project in active development. See [PLAN.md](PLAN.md) for what's being worked on.
+**Version 0.58-beta.** This is a personal project in active development. See [PLAN.md](PLAN.md) for what's being worked on. The full feature list, with what's planned, is in [FEATURES.md](FEATURES.md).
 
 ## Quick start
 
