@@ -127,6 +127,7 @@ Size: S = a day or less, M = a few days, L = a week or more.
 | FR-12 | Stem export as a Logic or Ableton project | Finish songs in a full DAW | M | Not scheduled |
 | FR-13 | Version and update check in the app | Know what's running; show new releases | S | Planned 0.59 |
 | FR-14 | Licence for the repo | Clarify reuse; needed before selling | S | Open decision |
+| FR-15 | **Plugin catalogue and installer** (Slop Free Audio Club and similar lists) | Find free and open-source plugins and install them without leaving Pulsar | M | Planned with 0.62–0.63; design in section 4 |
 
 ---
 
@@ -176,6 +177,34 @@ live playback comes later.
 5. **Live (later, FR-3).** A native audio helper plays plugins in real time through the Mac's audio output,
    following the browser's transport. That's a large change (it moves playback out of the browser) and is
    research only for now.
+
+### Catalogue and installer (FR-15)
+
+Source checked Dec 15: [slopfreeaudio.club](https://slopfreeaudio.club/), a hand-reviewed registry of human-made
+plugins. Its catalogue is one file, `database.js`, with 98 entries. 38 are open source, and 28 of those have an
+Apple-silicon VST3 or AU build; only 2 of the 28 are instruments, the rest effects. Each entry gives a title,
+developer, tags, price, platforms, formats, an open-source flag and **a link to the developer's page. There's no
+download URL, no source repo and no checksum.**
+
+- **Licence:** the site and its catalogue are **AGPL-3.0**. Pulsar won't copy `database.js` into this repo. Each
+  user's server fetches it live, caches it, and shows its source and licence.
+- **Browse:** a CATALOGUE view in the PLUGINS panel. Filter by free or open source, by the user's platform
+  (Apple silicon or Intel, Windows) and formats Pulsar can host (VST3, AU), and by tags. Each entry shows whether
+  it's already installed (from the plugin scan).
+- **Get it:** the default is "Open developer page". That's the site's purpose (sending people to developers), and
+  most pages are itch.io, Gumroad or the developer's own site, where downloads go through their page.
+- **Install from a download:** the user drops the downloaded file on Pulsar (`.zip`, `.dmg`, `.vst3`,
+  `.component`). Pulsar unpacks it, copies VST3 and AU bundles into the user-level plugin folders
+  (`~/Library/Audio/Plug-Ins/VST3` and `Components`; no admin password), and rescans. Installer `.pkg` files are
+  opened in macOS's own Installer, never run silently.
+- **One-click install, only where a direct release exists:** a small curated `plugin-sources.json` in this repo
+  maps a catalogue entry to its GitHub or Codeberg release asset, pinned by version and SHA-256. On Dec 15 that
+  covers Wasted Audio (e.g. WSTD DLAY v1.1.1 has a `macos-universal.pkg`). UnplugRed and Airwindows have no
+  GitHub releases, so they stay "open developer page".
+- **Safety:** download only over HTTPS from the pinned source, check the SHA-256, and never strip macOS's
+  quarantine or Gatekeeper checks. If macOS blocks an unsigned plugin, Pulsar explains how the user can allow it in
+  System Settings, and leaves that choice to them. Uninstall removes exactly what was installed.
+- **Other catalogues** can be added the same way as more sources.
 
 ### Risks
 
