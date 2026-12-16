@@ -1442,6 +1442,44 @@
     return y;
   }
   /** Integrated loudness (LUFS, gated), max short-term (3 s) and momentary (400 ms) loudness, loudness range, sample and true peak (dBTP, 4× oversampled). */
+  // Octave-band levels (dB, power-averaged over Hann-windowed 8192-point frames, mono sum) for tonal-balance checks.
+  // Returns { bands: {63: dB, ...}, relPink: {63: dB, ...} } where relPink is relative to the 250 Hz–2 kHz average,
+  // so a pink-noise balance reads 0 in every band.
+  const OCTAVES = [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+  function octaveBands(buffer, skipTail = 0) {
+    const N = 8192, sr = buffer.sampleRate, L = buffer.getChannelData(0), R = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : L;
+    const end = Math.max(0, L.length - Math.round(skipTail * sr));
+    const re = new Float64Array(N), im = new Float64Array(N), pw = new Float64Array(N / 2), win = new Float64Array(N);
+    for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1));
+    let frames = 0;
+    const step = Math.max(N / 2, Math.floor((end - N) / 120)); // at most ~120 frames, so long songs stay quick
+    for (let off = 0; off + N <= end; off += step) {
+      for (let i = 0; i < N; i++) { re[i] = 0.5 * (L[off + i] + R[off + i]) * win[i]; im[i] = 0; }
+      for (let i = 1, j = 0; i < N; i++) { let bit = N >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+      for (let len = 2; len <= N; len <<= 1) {
+        const ang = (-2 * Math.PI) / len, wr = Math.cos(ang), wi = Math.sin(ang), h = len / 2;
+        for (let i = 0; i < N; i += len) {
+          let cr = 1, ci = 0;
+          for (let k = 0; k < h; k++) {
+            const a = i + k, b = a + h, vr = re[b] * cr - im[b] * ci, vi = re[b] * ci + im[b] * cr;
+            re[b] = re[a] - vr; im[b] = im[a] - vi; re[a] += vr; im[a] += vi;
+            const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+          }
+        }
+      }
+      for (let k = 0; k < N / 2; k++) pw[k] += re[k] * re[k] + im[k] * im[k];
+      frames++;
+    }
+    const bands = {}, relPink = {};
+    for (const fc of OCTAVES) {
+      let e = 0;
+      for (let k = Math.ceil((fc / Math.SQRT2) * N / sr); k <= Math.min(N / 2 - 1, Math.floor((fc * Math.SQRT2) * N / sr)); k++) e += pw[k];
+      bands[fc] = 10 * Math.log10(e / Math.max(1, frames) + 1e-20);
+    }
+    const ref = (bands[250] + bands[500] + bands[1000] + bands[2000]) / 4;
+    for (const fc of OCTAVES) relPink[fc] = bands[fc] - ref;
+    return { bands, relPink };
+  }
   function loudness(buffer, skipTail = 0) {
     const sr = buffer.sampleRate, n = Math.max(1, buffer.length - Math.floor(skipTail * sr)), [sh, hp] = biquadK(sr);
     const chans = []; for (let c = 0; c < buffer.numberOfChannels; c++) chans.push(filt(filt(buffer.getChannelData(c).subarray(0, n), sh), hp));
@@ -1527,7 +1565,7 @@
   window.PulsarEngine = {
     STEPS_PER_BEAT, DEVICES, FX_ORDER, ensureDevices, DRUM_VOICES, DRUM_LABELS, SYNTH_PARAMS, WAVES, STYLES, NOTE_NAMES,
     newDevices, applyPatch, bassRoot, generateDrums, generateBass, mutateDrums, parseKey, midiHz, rng,
-    Transport, renderOffline, wavBlob, loudness, truePeak, zipBlob, playDrum, synthNote, clamp, KITS, PRESETS, presetPattern,
+    Transport, renderOffline, wavBlob, loudness, octaveBands, truePeak, zipBlob, playDrum, synthNote, clamp, KITS, PRESETS, presetPattern,
     MASTER_DEVICES, newMaster, analyzeBuffer, GUITAR_PARAMS, TUNINGS, RIFFS, RIFF_LIBRARY, RIFF_CATEGORIES, AMPS, SHAPES, generateRiff, playGuitar, guitarRig, blendStyles, generateChords, generateMelody, randomPatch, MOODS, PROGRESSIONS, chordAt, playFx, scaleOf,
   };
 })();

@@ -2,6 +2,41 @@
 
 Versions go up by 0.01 with each release: 0.55-beta, 0.56-beta, 0.57-beta, …
 
+## Unreleased
+
+Not pushed yet; gets a version number when it's pushed.
+
+- **Loop tracks get a real mix by role.**
+  - Drums: rumble filter, a low-mid cut, a brighter top and glue compression.
+  - Bass: rumble filter, mud cut, compression and mono, with its low end trimmed because a recorded bass loop
+    already carries weight.
+  - Keys and leads: high-pass, a dip at 500–600 Hz, a lift on top, width with mono lows, and hall or plate reverb.
+  - Vocals: the vocal chain. FX: high-pass, width and hall.
+  - On house, techno and other four-on-the-floor styles, bass and keys duck on every beat (there's no kick track to
+    follow).
+- **Auto-master sets tonal balance, not just loudness.** It measures octave bands and moves the master's low shelf
+  (100 Hz) and high shelf (6 kHz) toward a target, in two passes, before matching loudness. Limits: lows −8 to +3 dB,
+  top −3 to +6 dB. The result line says what it did.
+- **Fixed: auto-master measured the wrong part of loop songs.** A new song's 2-bar default cycle covers the intro
+  (keys only), so loudness was set from a quiet part and the drops came out louder than the target. Auto-master now
+  uses the cycle only when it's 8 bars or longer, and otherwise the first drop or chorus.
+
+Measured on five fixed loop songs (the drop, 32 beats). Target: 63 Hz at most 3 dB over 250 Hz, and 8 kHz within
+6 dB of pink.
+
+| Song | 63 Hz vs 250 Hz, before → after | 8 kHz vs pink, before → after |
+|---|---|---|
+| house | +0.2 → +1.2 | −9.6 → −3.6 |
+| funk | −0.8 → +1.1 | −11.1 → −3.5 |
+| hip-hop | −3.6 → −0.7 | −13.1 → −7.2 |
+| techno | +4.4 → +3.1 | −14.8 → −10.4 |
+| pop | +10.7 → +14.3 | −12.6 → −7.7 |
+
+House and funk now pass both checks. Every song is brighter; the darkest (techno) hits the +6 dB top limit. Pop's sub
+bass loop is 16 dB louder at 63 Hz than at 250 Hz and nothing else fills 250 Hz, so the master EQ can't balance it.
+One-click synth songs also land on target (+1.8 and −3.2), with the master cutting the lows 6.4 dB and lifting the
+top 5.2 dB.
+
 ## 0.59-beta — Dec 15, 2026
 
 - **Fixed: a broken-image box at the left of the ruler in Brave.** The ruler (bar numbers, sections, cycle region)

@@ -1016,6 +1016,39 @@
     changed(true);
   }
 
+  // Loop-song tracks: the role is stored when the song is built; older projects are recognised by track name.
+  const LOOP_NAMES = { "drums loop": "drums", "bass loop": "bass", "keys loop": "harmony", "lead loop": "lead", "vocal loop": "vocal", "fx loop": "fx" };
+  function loopRoleOf(t) { return t.kind === "audio" ? t.loopRole || LOOP_NAMES[t.name.toLowerCase()] || null : null; }
+  // A mix for recorded loops by role: rumble and mud out of everything that isn't bass, the bass narrowed and
+  // controlled, drums glued, harmony and lead lifted out of the low mids. Width and ducking are set in autoMix.
+  function loopMix(t, lr) {
+    const d = t.devices;
+    d.reverb.on = false; d.delay.on = false; d.comp.on = false; d.filter.on = false;
+    if (lr === "drums") {
+      Object.assign(d.channel, { volume: 0.82, pan: 0 });
+      Object.assign(d.filter, { on: true, type: 1, cutoff: 30, reso: 0.7 });
+      Object.assign(d.eq, { on: true, low: 0, mid: -2, midf: 400, high: 3 });
+      Object.assign(d.comp, { on: true, threshold: -18, ratio: 3, attack: 0.02, release: 0.12, makeup: 2 });
+    } else if (lr === "bass") {
+      cleanBassTrack(t); d.channel.volume = 0.62; d.eq.low = -2; d.filter.cutoff = 35; // a recorded bass loop already has its weight
+    } else if (lr === "harmony") {
+      Object.assign(d.channel, { volume: 0.55, pan: 0 });
+      Object.assign(d.filter, { on: true, type: 1, cutoff: 120, reso: 0.7 });
+      Object.assign(d.eq, { on: true, low: 0, mid: -2.5, midf: 500, high: 2 });
+      Object.assign(d.reverb, { on: true, type: 2, mix: 0.12, size: 2.8, damp: 0.5, width: 1 });
+    } else if (lr === "lead") {
+      Object.assign(d.channel, { volume: 0.55, pan: 0.1 });
+      Object.assign(d.filter, { on: true, type: 1, cutoff: 180, reso: 0.7 });
+      Object.assign(d.eq, { on: true, low: 0, mid: -2, midf: 600, high: 2 });
+      Object.assign(d.reverb, { on: true, type: 1, mix: 0.1, damp: 0.4, width: 1, predelay: 0.02 });
+    } else if (lr === "vocal") {
+      Object.assign(d.channel, { volume: 0.8, pan: 0 }); vocalChain(t);
+    } else if (lr === "fx") {
+      Object.assign(d.channel, { volume: 0.5, pan: 0 });
+      Object.assign(d.filter, { on: true, type: 1, cutoff: 200, reso: 0.7 });
+      Object.assign(d.reverb, { on: true, type: 2, mix: 0.2, size: 4, damp: 0.3, width: 1 });
+    }
+  }
   function autoMix() {
     const synths = P.tracks.filter((t) => t.kind === "synth").length;
     for (const t of P.tracks) {
@@ -1027,6 +1060,7 @@
       else if (role === "lead") { Object.assign(d.channel, { volume: 0.42, pan: 0.12 }); Object.assign(d.filter, { on: true, type: 1, cutoff: 250, reso: 0.7 }); Object.assign(d.delay, { on: true, mix: 0.16, time: 0.75, feedback: 0.3 }); Object.assign(d.reverb, { on: true, mix: 0.18 }); d.eq.high = -2; }
       else if (role === "guitar") { Object.assign(d.channel, { volume: 0.62, pan: 0 }); Object.assign(d.comp, { on: true, threshold: -14, ratio: 2.5, attack: 0.01, release: 0.12, makeup: 1 }); d.eq.low = -1.5; d.eq.mid = 1; d.eq.midf = 1800; Object.assign(d.reverb, { on: true, mix: 0.08, size: 1.2 }); }
       else if (role === "fx") { Object.assign(d.channel, { volume: 0.5, pan: 0 }); Object.assign(d.reverb, { on: true, mix: 0.35 }); }
+      else if (role === "audio" && loopRoleOf(t)) loopMix(t, loopRoleOf(t));
       else if (role === "audio") {
         const vocal = /vocal/.test(name), bass = /bass/.test(name), drum = /drum/.test(name);
         Object.assign(d.channel, { volume: vocal ? 0.85 : bass ? 0.75 : drum ? 0.8 : 0.65, pan: 0 });
@@ -1038,7 +1072,10 @@
     P.tracks.filter((t) => t.kind === "synth" && roleOf(t) === "lead").forEach((t, i) => { t.devices.channel.pan = i % 2 ? -0.18 : 0.15; });
     // studio space: plate on leads and vocals, hall on pads, room on drums; pads wide with mono lows; pump on four-to-the-floor
     const g0 = ($("#sgenre") && $("#sgenre").value) || "";
-    const pump = ["house", "techno", "electro", "darktechno", "industrial", "trance", "dubstep", "riddim"].includes(g0) || P.tracks.some((t) => t.kind === "drums" && /house|techno/.test(t.name.toLowerCase()));
+    const PUMP = ["house", "techno", "electro", "darktechno", "industrial", "trance", "dubstep", "riddim"];
+    const loopSongWords = P.tracks.some(loopRoleOf) ? (P.name || "").toLowerCase().split(/\s+/) : null; // loop songs: their own style words
+    const pump = loopSongWords ? PUMP.some((g) => loopSongWords.includes(g))
+      : PUMP.includes(g0) || P.tracks.some((t) => t.kind === "drums" && /house|techno/.test(t.name.toLowerCase()));
     for (const t of P.tracks) {
       const d = t.devices, role = roleOf(t), vocal = t.kind === "audio" && /vocal/i.test(t.name);
       E.ensureDevices(t);
@@ -1050,6 +1087,12 @@
       else if (role === "guitar") { Object.assign(d.reverb, { type: 0, damp: 0.5 }); }
       else if (role === "fx") { Object.assign(d.reverb, { type: 2, damp: 0.3, size: 4 }); Object.assign(d.width, { on: true, width: 1.6, monobass: 120, haas: 0 }); }
       if (vocal) { Object.assign(d.reverb, { type: 1, damp: 0.5, width: 0.9 }); Object.assign(d.delay, { mode: 1, mod: 0.1 }); }
+      const lr = loopRoleOf(t); // loop tracks: no kick track to key from, so ducking follows the beat
+      if (lr === "bass") { Object.assign(d.width, { on: true, width: 0, monobass: 300, haas: 0 }); if (pump) Object.assign(d.duck, { on: true, depth: 0.45, release: 0.14, source: 1 }); }
+      else if (lr === "harmony") { Object.assign(d.width, { on: true, width: 1.3, monobass: 200, haas: 0 }); if (pump) Object.assign(d.duck, { on: true, depth: 0.35, release: 0.2, source: 1 }); }
+      else if (lr === "lead") Object.assign(d.width, { on: true, width: 1.15, monobass: 150, haas: 0 });
+      else if (lr === "fx") Object.assign(d.width, { on: true, width: 1.5, monobass: 150, haas: 0 });
+      else if (lr === "drums") Object.assign(d.width, { on: true, width: 1, monobass: 120, haas: 0 });
     }
     changed(true);
     say("mixed: levels, pans, EQ, compression and space set per role");
@@ -1059,28 +1102,45 @@
     changed(true); say("mix reset");
   }
   // loudness targets in LUFS (integrated, BS.1770): club ≈ −9, streaming services normalise to ≈ −14, warm ≈ −11
-  const TARGETS = { club: { lufs: -9, low: 1.5, high: 1.5, glue: [-12, 2.5], drive: 0.35 }, stream: { lufs: -14, low: 0.5, high: 1, glue: [-10, 2], drive: 0.1 }, warm: { lufs: -11, low: 2, high: -1, glue: [-12, 2], drive: 0.25 } };
+  // tilt: where 63 Hz should sit against 250 Hz, and 8 kHz against pink noise (dB). Auto-master moves the master
+  // shelves toward these, within limits, before it sets loudness.
+  const TARGETS = { club: { lufs: -9, low: 1.5, high: 1.5, glue: [-12, 2.5], drive: 0.35, tilt: { low: 2, top: -3 } }, stream: { lufs: -14, low: 0.5, high: 1, glue: [-10, 2], drive: 0.1, tilt: { low: 1, top: -3 } }, warm: { lufs: -11, low: 2, high: -1, glue: [-12, 2], drive: 0.25, tilt: { low: 2, top: -5 } } };
   async function autoMaster(targetName) {
     const tg = TARGETS[targetName || $("#mtarget").value], mf = P.masterFx;
     Object.assign(mf.meq, { on: true, low: tg.low, high: tg.high });
     Object.assign(mf.glue, { on: true, threshold: tg.glue[0], ratio: tg.glue[1], attack: 0.02, makeup: 0 });
     Object.assign(mf.maxim, { on: true, drive: tg.drive, gain: 0, ceiling: -1 });
-    const from = P.loop.on ? P.loop.start : (P.sections.find((s) => s.name.startsWith("Drop")) || { start: 0 }).start;
-    const to = P.loop.on ? P.loop.end : Math.min(songEnd(), from + 32);
+    // the cycle if it's a real stretch of the song (8 bars or more), otherwise the first drop or chorus: a short
+    // default cycle over an intro would set loudness and tone from a part with no bass or drums
+    const useCycle = P.loop.on && P.loop.end - P.loop.start >= 32;
+    const from = useCycle ? P.loop.start : (P.sections.find((s) => /^(Drop|Chorus|Hook)/.test(s.name)) || { start: 0 }).start;
+    const to = useCycle ? P.loop.end : Math.min(songEnd(), from + 32);
     say("measuring the mix…");
     const pending = allSrcs().filter((x) => !buffers[x]);
     await Promise.allSettled(pending.map(loadBuffer));
     // measure with the limiter's gain at 0 dB, then set the gain that reaches the target
-    let last = null;
-    const measure = async () => { last = E.loudness(await E.renderOffline(P, buffers, from, to), 2.5); return isFinite(last.lufs) ? last.lufs : -60; };
+    let last = null, bal = null;
+    const measure = async (withBands) => { const buf = await E.renderOffline(P, buffers, from, to); last = E.loudness(buf, 2.5); if (withBands) bal = E.octaveBands(buf, 2.5); return isFinite(last.lufs) ? last.lufs : -60; };
+    // tonal balance: shelve the lows (100 Hz) and the top (6 kHz) toward the target tilt
+    Object.assign(mf.meq, { lowf: 100, highf: 6000 });
+    // two passes: a shelf moves its neighbouring bands too, so the second pass corrects what the first left over
+    let tone = "";
+    for (let pass = 0; pass < 2; pass++) {
+      await measure(true);
+      const b = bal.bands, lowNow = b[63] - b[250], topNow = bal.relPink[8000], tilt = tg.tilt;
+      if (!(isFinite(lowNow) && isFinite(topNow) && b[250] > -150)) break;
+      mf.meq.low = +E.clamp(mf.meq.low + (tilt.low - lowNow) * 0.8, -8, 3).toFixed(1);
+      mf.meq.high = +E.clamp(mf.meq.high + (tilt.top - topNow) * 0.8, -3, 6).toFixed(1);
+      tone = `; tone: lows ${mf.meq.low >= 0 ? "+" : ""}${mf.meq.low} dB, top ${mf.meq.high >= 0 ? "+" : ""}${mf.meq.high} dB`;
+    }
     let lu = await measure();
     mf.maxim.gain = E.clamp(tg.lufs - lu, -18, 14);
     lu = await measure();
     mf.maxim.gain = E.clamp(mf.maxim.gain + (tg.lufs - lu) * 0.9, -18, 14);
-    P.lastLoudness = await measure(); P.lastTruePeak = last.truePeak;
+    P.lastLoudness = await measure(true); P.lastTruePeak = last.truePeak; P.lastBalance = bal && { low63_250: +(bal.bands[63] - bal.bands[250]).toFixed(1), top8k: +bal.relPink[8000].toFixed(1) };
     transport.sync(P, buffers); autosave();
     if (sel.track === "__master") renderRack();
-    say(`mastered for ${targetName || $("#mtarget").value}: ${P.lastLoudness.toFixed(1)} LUFS (target ${tg.lufs}), true peak ${last.truePeak.toFixed(1)} dBTP — use Bounce → Studio master for a true-peak-safe file`);
+    say(`mastered for ${targetName || $("#mtarget").value}: ${P.lastLoudness.toFixed(1)} LUFS (target ${tg.lufs}), true peak ${last.truePeak.toFixed(1)} dBTP${tone} — use Bounce → Studio master for a true-peak-safe file`);
   }
 
   async function writeLyrics() {
@@ -2179,7 +2239,7 @@
       P.sections = []; let at = 0; for (const [name, bars] of form) { P.sections.push({ name, start: at, length: bars * 4 }); at += bars * 4; }
       const tracks = {};
       for (const f of fitted) {
-        if (!tracks[f.role]) { const [nm, col] = ROLE_TRACK[f.role]; tracks[f.role] = newTrack("audio", nm, col); }
+        if (!tracks[f.role]) { const [nm, col] = ROLE_TRACK[f.role]; tracks[f.role] = newTrack("audio", nm, col); tracks[f.role].loopRole = f.role; }
       }
       for (const sec of P.sections) {
         const parts = LOOP_PARTS[sec.name.split(" ")[0]] || LOOP_PARTS.Verse;
