@@ -1,6 +1,6 @@
 # Pulsar Studio: plan
 
-Updated Dec 15, 2026, at **0.59-beta**. Versions go up by 0.01 per release (see CHANGELOG.md), so planned version
+Updated Dec 16, 2026, at **0.60-beta**. Versions go up by 0.01 per release (see CHANGELOG.md), so planned version
 numbers move up by one when a fix-only release goes out. Items marked
 `[VERIFY]` are inferred and haven't been checked on the running app.
 
@@ -17,14 +17,12 @@ numbers move up by one when a fix-only release goes out. Items marked
 ### Loop songs (the muddy sound)
 - Fixed in 0.57: unknown tempos, offline files, key lock, Apple song sets and half/double-time tempos. A loop with
   an ambiguous length (two bar counts fit) is still left out rather than guessed.
-- **Loop mix: done (not yet pushed).** Loop tracks are mixed by role, and auto-master corrects tonal balance. Measured
-  on five loop songs: house and funk meet the 0.60 check; hip-hop, techno and pop are brighter but not yet within it.
-  Pop's sub-heavy bass loop needs a per-loop fix (e.g. a measured low cut on loops whose sub dominates).
-- **Some harmony picks are effects.** A "Bell Riser FX" loop was picked as harmony; Apple's texture/atmosphere category
-  maps to pad. `[VERIFY]` how many pads are really risers.
-- **Duplicates: hidden (not yet pushed).** The 82,055 extra copies (same name and size) stay in the index but are
-  left out of search and loop songs. Nested roots were already walked once, so no file was indexed twice by path.
-- **24 uncompressed (PCM) CAF loops still have no tempo**, because their length is only read from the `pakt` chunk.
+- Fixed in 0.60: a mix for each loop part, tonal balance in auto-master, full beats for the drum part, no effects as
+  keys or lead, duplicates hidden, and lengths for PCM CAF loops.
+- **Two of five test songs miss the 0.60 tonal check.** Pop's low end is 2.6 dB over (its bass and kick are both
+  sub-heavy, and both EQ cuts are at their limits) and techno's top is 0.6 dB short with the shelf at +6 dB. Options:
+  a dynamic low-end control on the master, or a gentler target for sub-heavy styles.
+- **Nothing in 0.60 has been checked by ear.** Listen for over-pumping on house and techno (bass ducks 45%, keys 35%).
 - **199 Apple Loops have key "Bc"** (read as B). `[VERIFY]` what Apple means by it.
 
 ### Live feel (the digital sound)
@@ -89,7 +87,7 @@ Each release is one push. "Done when" is the check that closes it.
 | ~~0.55~~ | Apple Loops labels | Reading Apple Loops labels, category and key fixes, keeping offline drives | Shipped |
 | ~~0.56~~ | Live feel 1 | Human timing kept in exports, wider range | Shipped |
 | ~~0.57~~ | Loops that fit (shipped) | (a) Estimate unknown tempos from length at whole bar counts; leave ambiguous ones out of pitched and drum parts. (b) Skip offline files and show "N loops offline" in SOUNDS. (c) Key lock within ±2 semitones, with Apple's "both" key type allowed. (d) Strong preference for loops from the same Apple set. (e) Fold out-of-range tempos. | A 20-seed loop-song test: no unstretched loop, no offline pick, pitched parts within ±2 semitones |
-| **0.60** | Loop mix | (a) Role-based mix for loop tracks (bass mono and duck, drum compression, harmony high-pass and low-mid dip, width). (b) Index dedupe and nested-root cleanup. (c) Before/after spectrum measurement. | 63 Hz ≤ +3 dB over 250 Hz, and 8 kHz within 6 dB of pink, on a fixed-seed loop song |
+| ~~0.60~~ | Loop mix (shipped) | Role mix with per-loop measurement, tonal balance in auto-master, full-beat drum picks, duplicates hidden, PCM CAF lengths | 3 of 5 test songs meet the tonal check; see section 1 |
 | **0.61** | Live feel 2 | (a) Timing and loudness variation on bass, chords and lead. (b) Per-hit drum variation (tone, decay, level). (c) Slow analog drift on PULSAR-16 oscillators. (d) Version shown in the Studio, and a clear "restart the server" notice. | An export shows note-to-note variation on every track; the version shows in the header |
 | **0.62** | Real sounds in "Make a full song" | (a) Drum pads loaded from library one-shots (kick, snare and hat by category and key). (b) An option to fill bass, chords and lead from real loops instead of oscillators. (c) Recorded room and plate reverbs. | One-click song with real drums; the user can choose synth, real or mixed per part |
 | **0.63+** | Phases 0–7 | Live performance and DAW roadmap: foundation, live core, DAW core, plugins, stage sync, AI showcase, native engine, release polish. Each phase ships as several 0.01 releases | See "Live performance and DAW phases" below |

@@ -1,6 +1,6 @@
 # Pulsar Lab: features
 
-Version **0.59-beta** (Dec 15, 2026). This lists what Pulsar does today and what's planned. Details and how-tos
+Version **0.60-beta** (Dec 16, 2026). This lists what Pulsar does today and what's planned. Details and how-tos
 are in [SETUP.md](SETUP.md); the work plan is in [PLAN.md](PLAN.md); release notes are in
 [CHANGELOG.md](CHANGELOG.md).
 
@@ -126,6 +126,8 @@ are in [SETUP.md](SETUP.md); the work plan is in [PLAN.md](PLAN.md); release not
   folder.
 - **Labels read from the files:** Apple Loops tempo, key, category and genre (~20k Apple Loops); ACIDized WAV
   tempo and root; AIFF loop data. Anything missing is guessed from names.
+- **Duplicates hidden:** extra copies of the same file (a pack unpacked twice, Logic Addons repeating installed Apple
+  Loops) are left out of search and loop songs; nothing is deleted.
 - **Use a sound:** preview it (CAF and AIFF converted once with macOS's afconvert), search, **+ song** (stretched
   to the song's tempo with pitch kept), **→ kit** (onto a drum pad), **→ sampler** (a playable instrument from a
   one-shot).
@@ -139,9 +141,11 @@ are in [SETUP.md](SETUP.md); the work plan is in [PLAN.md](PLAN.md); release not
     read-only.
   - Formats it can't read are counted and named.
 - **Make a song from my loops:**
-  - Picks drums, bass, harmony, lead, vocal and FX loops, preferring loops written together (Apple song sets).
+  - Picks drums, bass, harmony, lead, vocal and FX loops, preferring loops written together (Apple song sets). The
+    drum part is always a full beat, and effects are never used as keys or lead.
   - Pitched parts stay within 2 semitones of one key, and every loop is stretched to the song tempo.
-  - Lays the loops out over a song structure, then mixes and masters.
+  - Lays the loops out over a song structure, then mixes each loop by its role (each loop is measured, so a
+    sub-heavy bass or a dark drum loop gets its own correction) and masters the song.
   - Loops on an unplugged drive are skipped, and the app says how many.
   - **Again** picks other loops. "Keep my song's tempo and key" fits them to the current song.
 
@@ -186,8 +190,8 @@ are in [SETUP.md](SETUP.md); the work plan is in [PLAN.md](PLAN.md); release not
   - **Repair** rebuilds short clipped peaks, removes DC and tames over-loud files, writing a copy and leaving the
     original untouched.
 - **Metering:** live short-term LUFS in the transport.
-- **Auto-master:** EQ, glue compressor and maximizer to club (−9), streaming (−14) or warm (−11) LUFS. True peak
-  is reported.
+- **Auto-master:** measures the song's tonal balance and sets the master EQ (low end and top) toward a target, then
+  the glue compressor and maximizer to club (−9), streaming (−14) or warm (−11) LUFS. True peak is reported.
 - **Export:**
   - **Studio master:** rendered in 32-bit float, normalised on the server, through a 4× oversampled true-peak
     limiter at −1 dBTP, then dithered.
@@ -233,7 +237,6 @@ Release order, one version per push (see PLAN.md for the "done when" checks). Ef
 
 | Version | Theme | What it adds |
 |---|---|---|
-| 0.60 | Loop mix | Loop tracks mixed by role (bass mono and ducked, drum compression, harmony high-pass and low-mid dip, width); duplicate sounds removed from the index; before/after spectrum check for mud |
 | 0.61 | Live feel 2 | Timing and loudness variation on bass, chords and lead; per-hit drum variation; slow analog drift on the synth; version shown in the app |
 | 0.62 | Real sounds in one-click songs | Real drum samples from your library on the pads; real loops for bass, chords and lead (choose synth, real or mixed per part); recorded room and plate reverbs |
 

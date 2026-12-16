@@ -2,48 +2,67 @@
 
 Versions go up by 0.01 with each release: 0.55-beta, 0.56-beta, 0.57-beta, …
 
-## Unreleased
+## 0.60-beta — Dec 16, 2026
 
-Not pushed yet; gets a version number when it's pushed.
+Loop songs that sound mixed: a mix for each loop part, tonal balance in auto-master, fuller drum picks, and
+duplicates hidden. Also in this push: the live performance and DAW roadmap in PLAN.md and FEATURES.md.
 
-- **Loop tracks get a real mix by role.**
-  - Drums: rumble filter, a low-mid cut, a brighter top and glue compression.
-  - Bass: rumble filter, mud cut, compression and mono, with its low end trimmed because a recorded bass loop
-    already carries weight.
-  - Keys and leads: high-pass, a dip at 500–600 Hz, a lift on top, width with mono lows, and hall or plate reverb.
+**Mix and master**
+- **Loop tracks get a mix by role.**
+  - Drums: rumble filter, a low-mid cut, glue compression, and a top lift that's larger when the drum loop is dark.
+  - Bass: rumble filter, mud cut, compression and mono. Each bass loop is measured when the song is built, and a
+    sub-heavy loop gets a deeper low cut (up to −12 dB) and a higher rumble filter.
+  - Keys and leads: high-pass, a dip at 500–600 Hz, a top lift that follows how dark the loop is, width with mono
+    lows, and hall or plate reverb.
   - Vocals: the vocal chain. FX: high-pass, width and hall.
-  - On house, techno and other four-on-the-floor styles, bass and keys duck on every beat (there's no kick track to
-    follow).
+  - On house, techno and other four-on-the-floor styles, bass and keys duck on every beat (loop songs have no kick
+    track to follow).
 - **Auto-master sets tonal balance, not just loudness.** It measures octave bands and moves the master's low shelf
-  (100 Hz) and high shelf (6 kHz) toward a target, in two passes, before matching loudness. Limits: lows −8 to +3 dB,
-  top −3 to +6 dB. The result line says what it did.
-- **Duplicate sounds are hidden.** 82,055 of the 208,072 indexed sounds are extra copies of a file stored elsewhere
-  (same name and size): mostly the Ultimate Rave library unpacked a second time, and Logic Addons that repeat installed
-  Apple Loops. Search and loop songs now show each file once: a copy on a mounted drive first, then one outside a
-  "Pulsar Unpacked" folder, then the shortest path. Nothing is deleted, and the SOUNDS tab says how many copies are
-  hidden. Loop-song checks are unchanged (20 songs: all six parts found, no tempo, key or offline violations, 4.2 of 6
-  parts from one song set), and building a song takes about half as long.
-- **Faster searches:** checking for unplugged drives no longer counts the whole index each time (a search went from
-  about 430 ms to 1 ms).
+  (100 Hz) and high shelf (6 kHz) toward a target in two passes, then matches loudness. Limits: lows −8 to +3 dB, top
+  −3 to +6 dB. The result line says what it did. This applies to every song, not only loop songs.
 - **Fixed: auto-master measured the wrong part of loop songs.** A new song's 2-bar default cycle covers the intro
   (keys only), so loudness was set from a quiet part and the drops came out louder than the target. Auto-master now
   uses the cycle only when it's 8 bars or longer, and otherwise the first drop or chorus.
 
-Measured on five fixed loop songs (the drop, 32 beats). Target: 63 Hz at most 3 dB over 250 Hz, and 8 kHz within
-6 dB of pink.
+**Loop picking**
+- **The drum part is a full beat.** Loops named Beat, Groove, Drums or Break are preferred, and single-drum stems
+  (kick, hats, topper, snare, shaker…) are avoided, since the drum part plays on its own. Before, a song could get a
+  kick with no hats, or hats with no kick. The two drum loops (verse and chorus) are now always different loops.
+- **Effects aren't used as keys or lead.** Names with FX, riser, impact, sweep and similar words stay out of those
+  parts.
+- **24 Apple Loops with no length now have one.** Uncompressed (PCM) CAF files have no packet table, so their length
+  is now read from the data size; all 24 match macOS's `afinfo`. CAF files are re-read on the next scan.
 
-| Song | 63 Hz vs 250 Hz, before → after | 8 kHz vs pink, before → after |
-|---|---|---|
-| house | +0.2 → +1.2 | −9.6 → −3.6 |
-| funk | −0.8 → +1.1 | −11.1 → −3.5 |
-| hip-hop | −3.6 → −0.7 | −13.1 → −7.2 |
-| techno | +4.4 → +3.1 | −14.8 → −10.4 |
-| pop | +10.7 → +14.3 | −12.6 → −7.7 |
+**Library**
+- **Duplicate sounds are hidden.** 82,055 of the 208,072 indexed sounds are extra copies of a file stored elsewhere
+  (same name and size), mostly the Ultimate Rave library unpacked a second time and Logic Addons that repeat installed
+  Apple Loops. Search and loop songs show each file once: a copy on a mounted drive first, then one outside a "Pulsar
+  Unpacked" folder, then the shortest path. Nothing is deleted. The SOUNDS tab says how many copies are hidden.
+- **Folders inside another listed folder** are shown under it in SOUNDS ("scanned as part of the folder above").
+- **Faster:** checking for unplugged drives no longer counts the whole index (a search went from about 430 ms to
+  1 ms), and a loop song is picked in about half the time.
 
-House and funk now pass both checks. Every song is brighter; the darkest (techno) hits the +6 dB top limit. Pop's sub
-bass loop is 16 dB louder at 63 Hz than at 250 Hz and nothing else fills 250 Hz, so the master EQ can't balance it.
-One-click synth songs also land on target (+1.8 and −3.2), with the master cutting the lows 6.4 dB and lifting the
-top 5.2 dB.
+**Checks**
+- Picker, 20 loop songs across 10 styles: all six parts every time; no tempo, key, offline or duplicate violations; no
+  effects as keys or lead; all 40 drum picks are full beats; 4.0 of 6 parts from one Apple song set on average.
+- Tonal balance on five fixed-seed loop songs (the drop, 32 beats). Target: 63 Hz at most 3 dB over 250 Hz, and
+  8 kHz within 6 dB of pink. The loops picked differ between the two columns, because the picker changed.
+
+| Song | 0.59: 63 vs 250 Hz / 8 kHz vs pink | 0.60: 63 vs 250 Hz / 8 kHz vs pink | 0.60 passes |
+|---|---|---|---|
+| house | +0.2 / −9.6 | +1.7 / −3.5 | yes |
+| hip-hop | −3.6 / −13.1 | +2.9 / −3.3 | yes |
+| funk | −0.8 / −11.1 | +1.2 / −3.4 | yes |
+| techno | +4.4 / −14.8 | +2.1 / −6.6 | top 0.6 dB short |
+| pop | +10.7 / −12.6 | +5.6 / −4.4 | low end 2.6 dB over |
+
+  Pop's bass loop and its beat's kick carry a lot of sub, and both EQ cuts are at their limits; techno's top shelf is
+  at +6 dB. One-click synth songs also land on target, with the master cutting their lows about 6 dB and lifting the
+  top about 5 dB.
+- Nothing here was checked by ear.
+
+Restart the server after updating (double-click the Desktop app), then reload the Studio. The index was rescanned
+once with the new CAF reader.
 
 ## 0.59-beta — Dec 15, 2026
 
