@@ -310,14 +310,18 @@
     node.addEventListener("pointermove", move); node.addEventListener("pointerup", up);
   }
 
+  // The ruler canvas is only as wide as the visible area: it sticks to the left edge and is redrawn on scroll.
+  // A song-wide canvas (tens of thousands of device pixels on a Retina screen) showed as a broken image in Brave.
   function renderRuler() {
-    const c = $("#ruler"), W = laneWidth(), dpr = devicePixelRatio || 1;
-    c.width = W * dpr; c.height = 38 * dpr; c.style.width = W + "px"; c.style.height = "38px";
-    const g = c.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, 38);
+    const c = $("#ruler"), sc = $("#lanescroll"), V = sc.clientWidth, sl = sc.scrollLeft, dpr = devicePixelRatio || 1;
+    if (c.width !== Math.round(V * dpr) || c.height !== 38 * dpr) { c.width = Math.round(V * dpr); c.height = 38 * dpr; }
+    c.style.width = V + "px"; c.style.height = "38px";
+    const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, V, 38); g.translate(-sl, 0);
     const SEC = { Intro: "#5fb3ff", Verse: "#8be36a", Build: "#ffd84a", Drop: "#ff5d8f", Break: "#9b7bff", Outro: "#5fb3ff" };
     g.font = "bold 9px ui-monospace,Menlo,monospace";
     for (const sec of P.sections || []) {
       const x = sec.start * pxPerBeat, w = sec.length * pxPerBeat, col = SEC[sec.name.split(" ")[0]] || "#aaa";
+      if (x + w < sl || x > sl + V) continue;
       g.fillStyle = col + "55"; g.fillRect(x + 1, 10, w - 2, 11); g.fillStyle = col; g.fillRect(x + 1, 10, 2, 11);
       g.fillStyle = "#e9eef5"; g.fillText(sec.name.toUpperCase(), x + 6, 19);
     }
@@ -325,24 +329,25 @@
     g.fillStyle = lp.on ? "rgba(255,207,74,.55)" : "rgba(255,207,74,.18)";
     g.fillRect(lp.start * pxPerBeat, 0, (lp.end - lp.start) * pxPerBeat, 9);
     g.font = "10px ui-monospace,Menlo,monospace";
-    for (let b = 0; b * pxPerBeat < W; b++) {
+    const every = pxPerBeat * 4 < 14 ? 8 : pxPerBeat * 4 < 28 ? 4 : 1; // label fewer bars when zoomed out
+    const b1 = Math.ceil((sl + V) / pxPerBeat);
+    for (let b = Math.max(0, Math.floor(sl / pxPerBeat) - 4); b <= b1; b++) {   // -4: a bar label can start just off-screen
       const x = Math.round(b * pxPerBeat);
-      g.font = "10px ui-monospace,Menlo,monospace";
-      const every = pxPerBeat * 4 < 14 ? 8 : pxPerBeat * 4 < 28 ? 4 : 1; // label fewer bars when zoomed out
       if (b % 4 === 0) { g.fillStyle = "#8b9099"; g.fillRect(x, (b / 4) % every ? 30 : 22, 1, 16); if ((b / 4) % every === 0) g.fillText(String(b / 4 + 1), x + 3, 34); }
       else if (pxPerBeat > 12) { g.fillStyle = "#4a4e55"; g.fillRect(x, 31, 1, 7); }
     }
   }
+  const rulerBeat = (clientX) => ($("#lanescroll").scrollLeft + clientX - $("#ruler").getBoundingClientRect().left) / pxPerBeat;
   // ruler: click sets the playhead; drag in the top strip draws the cycle region
   $("#ruler").addEventListener("pointerdown", (e) => {
-    const c = e.currentTarget, x = e.offsetX, b0 = snap(x / pxPerBeat, snapVal() || 1);
+    const c = e.currentTarget, b0 = snap(rulerBeat(e.clientX), snapVal() || 1);
     if (e.offsetY > 10) { seek(b0); return; }
     c.setPointerCapture(e.pointerId);
-    const move = (ev) => { const b = snap((ev.clientX - c.getBoundingClientRect().left) / pxPerBeat, snapVal() || 1); P.loop.start = Math.min(b0, b); P.loop.end = Math.max(b0, b); if (P.loop.end - P.loop.start >= 1) P.loop.on = true; renderRuler(); };
+    const move = (ev) => { const b = snap(rulerBeat(ev.clientX), snapVal() || 1); P.loop.start = Math.min(b0, b); P.loop.end = Math.max(b0, b); if (P.loop.end - P.loop.start >= 1) P.loop.on = true; renderRuler(); };
     const up = () => { c.removeEventListener("pointermove", move); c.removeEventListener("pointerup", up); if (P.loop.end - P.loop.start < 1) P.loop.end = P.loop.start + 4; $("#loopbtn").classList.toggle("on", P.loop.on); renderLanes(); autosave(); };
     c.addEventListener("pointermove", move); c.addEventListener("pointerup", up);
   });
-  $("#lanescroll").addEventListener("scroll", () => { $("#heads").scrollTop = $("#lanescroll").scrollTop; });
+  $("#lanescroll").addEventListener("scroll", () => { $("#heads").scrollTop = $("#lanescroll").scrollTop; renderRuler(); });
 
   // ---------- rack ----------
   function renderRack() {

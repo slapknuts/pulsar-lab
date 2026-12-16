@@ -82,7 +82,7 @@ textarea{width:100%;resize:vertical;font:11px ui-sans-serif,system-ui,sans-serif
 .head .vu i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),#ffcf4a 75%,var(--warn))}
 .lanes{flex:1;overflow:auto;position:relative;background:var(--lane)}
 .lanesinner{position:relative;min-height:100%}
-.ruler{position:sticky;top:0;z-index:5;display:block;background:#202226;border-bottom:1px solid #000;cursor:pointer}
+.ruler{position:sticky;top:0;left:0;z-index:5;display:block;background:#202226;border-bottom:1px solid #000;cursor:pointer}
 .lane{position:relative;height:var(--th,64px);border-bottom:1px solid #0d0e10}
 .clip{position:absolute;top:3px;bottom:3px;border-radius:4px;overflow:hidden;cursor:grab;border:1px solid rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 .clip.sel{outline:2px solid #fff;outline-offset:-1px}

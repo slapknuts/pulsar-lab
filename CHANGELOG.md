@@ -2,6 +2,18 @@
 
 Versions go up by 0.01 with each release: 0.55-beta, 0.56-beta, 0.57-beta, …
 
+## 0.59-beta — Dec 15, 2026
+
+- **Fixed: a broken-image box at the left of the ruler in Brave.** The ruler (bar numbers, sections, cycle region)
+  was one canvas as wide as the whole song: about 39,000 pixels on a Retina screen for a 300-bar arrangement. It
+  is now only as wide as the visible area, stays put, and redraws as you scroll. This is the same kind of fix 0.55
+  made for the track rows, which confirms the cause there too: Brave on macOS failed to show very wide canvases.
+- Clicking and dragging on the ruler take the scroll position into account, so the playhead and cycle land where
+  you click.
+- Planned release numbers moved up by one (loop mix is now 0.60).
+
+Reload the Studio page; no server restart is needed.
+
 ## 0.58-beta — Dec 15, 2026
 
 Documentation only; no code changes.

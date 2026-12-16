@@ -1,6 +1,7 @@
 # Pulsar Studio: plan
 
-Updated Dec 15, 2026, at **0.58-beta** (0.58 shipped FEATURES.md, so each planned release below moved up one number). Versions go up by 0.01 per release (see CHANGELOG.md). Items marked
+Updated Dec 15, 2026, at **0.59-beta**. Versions go up by 0.01 per release (see CHANGELOG.md), so planned version
+numbers move up by one when a fix-only release goes out. Items marked
 `[VERIFY]` are inferred and haven't been checked on the running app.
 
 1. [What still needs improvement](#1-what-still-needs-improvement): every known problem.
@@ -38,11 +39,11 @@ Updated Dec 15, 2026, at **0.58-beta** (0.58 shipped FEATURES.md, so each planne
 - **Auto-master targets loudness, not tonal balance.** It doesn't check the low end or the top.
 
 ### Studio and UI
-- **Broken-image boxes in Brave on macOS (unresolved).** Your screenshot shows them on every track row. 0.55 moved
-  the track grid to CSS, but the canvas-size cause given then is ruled out: real Brave draws canvases that wide. Next
-  checks: does it still happen after a reload, and does turning Shields off for `127.0.0.1` change it?
-- **The ruler and each clip are still drawn on canvases as wide as the song or clip.** That's harmless in Chromium
-  and Brave as tested, but it's the same pattern.
+- **Brave's broken-image boxes: fixed in 0.59.** Your 5:57 PM screenshot showed the track rows fixed by 0.55 and
+  one box left at the ruler, the last song-wide canvas. The ruler is now as wide as the view. Brave on macOS fails
+  to show very wide canvases even though it drew them in testing here.
+- **Each clip is still drawn on a canvas as wide as the clip.** A very long clip could show the same box; cap it
+  the same way if it does.
 - **The app doesn't show its version.** It also only half-detects that the server is running older code than is on
   disk.
 - **The server must be restarted after backend changes**, and pressing Scan on an old server drops the entries from
@@ -85,18 +86,18 @@ Each release is one push. "Done when" is the check that closes it.
 | ~~0.55~~ | Apple Loops labels | Reading Apple Loops labels, category and key fixes, keeping offline drives | Shipped |
 | ~~0.56~~ | Live feel 1 | Human timing kept in exports, wider range | Shipped |
 | ~~0.57~~ | Loops that fit (shipped) | (a) Estimate unknown tempos from length at whole bar counts; leave ambiguous ones out of pitched and drum parts. (b) Skip offline files and show "N loops offline" in SOUNDS. (c) Key lock within ±2 semitones, with Apple's "both" key type allowed. (d) Strong preference for loops from the same Apple set. (e) Fold out-of-range tempos. | A 20-seed loop-song test: no unstretched loop, no offline pick, pitched parts within ±2 semitones |
-| **0.59** | Loop mix | (a) Role-based mix for loop tracks (bass mono and duck, drum compression, harmony high-pass and low-mid dip, width). (b) Index dedupe and nested-root cleanup. (c) Before/after spectrum measurement. | 63 Hz ≤ +3 dB over 250 Hz, and 8 kHz within 6 dB of pink, on a fixed-seed loop song |
-| **0.60** | Live feel 2 | (a) Timing and loudness variation on bass, chords and lead. (b) Per-hit drum variation (tone, decay, level). (c) Slow analog drift on PULSAR-16 oscillators. (d) Version shown in the Studio, and a clear "restart the server" notice. | An export shows note-to-note variation on every track; the version shows in the header |
-| **0.61** | Real sounds in "Make a full song" | (a) Drum pads loaded from library one-shots (kick, snare and hat by category and key). (b) An option to fill bass, chords and lead from real loops instead of oscillators. (c) Recorded room and plate reverbs. | One-click song with real drums; the user can choose synth, real or mixed per part |
-| **0.62** | Sampler instruments | SFZ and SoundFont instruments, plus Logic EXS instruments where their samples are on disk (reading `.exs` mappings), playable from PULSAR-16 note clips | A Logic piano or bass plays a generated part |
-| **0.63** | Plugins, phase 1 | Offline plugin rendering: effects and instruments (section 4) | A note clip renders through an installed AU or VST3 instrument and comes back as audio |
-| **0.64** | Plugins, phase 2 | A plugin device in the rack, auto-generated knobs, presets saved in the project, an "open editor on the Mac" button, re-render on change | The plugin round-trips from a phone: change a knob, hear the re-render |
-| **0.65** | Editing basics | Undo/redo, and recording audio onto tracks | 50-step undo; a mic take lands on the grid at the right offset |
-| **0.66** | Tempo and jobs | Re-stretch audio clips on tempo change, Demucs as a background job with progress | Tempo change keeps clips in sync; separation shows progress |
-| 0.67+ | Accuracy and backlog | Stage 2 patch mapping on real stems, HITS and Genre accuracy, DUET beatbox accuracy, `score.abc` to PULSAR-16, Applio voice run, real-library REX test | Per item |
+| **0.60** | Loop mix | (a) Role-based mix for loop tracks (bass mono and duck, drum compression, harmony high-pass and low-mid dip, width). (b) Index dedupe and nested-root cleanup. (c) Before/after spectrum measurement. | 63 Hz ≤ +3 dB over 250 Hz, and 8 kHz within 6 dB of pink, on a fixed-seed loop song |
+| **0.61** | Live feel 2 | (a) Timing and loudness variation on bass, chords and lead. (b) Per-hit drum variation (tone, decay, level). (c) Slow analog drift on PULSAR-16 oscillators. (d) Version shown in the Studio, and a clear "restart the server" notice. | An export shows note-to-note variation on every track; the version shows in the header |
+| **0.62** | Real sounds in "Make a full song" | (a) Drum pads loaded from library one-shots (kick, snare and hat by category and key). (b) An option to fill bass, chords and lead from real loops instead of oscillators. (c) Recorded room and plate reverbs. | One-click song with real drums; the user can choose synth, real or mixed per part |
+| **0.63** | Sampler instruments | SFZ and SoundFont instruments, plus Logic EXS instruments where their samples are on disk (reading `.exs` mappings), playable from PULSAR-16 note clips | A Logic piano or bass plays a generated part |
+| **0.64** | Plugins, phase 1 | Offline plugin rendering: effects and instruments (section 4) | A note clip renders through an installed AU or VST3 instrument and comes back as audio |
+| **0.65** | Plugins, phase 2 | A plugin device in the rack, auto-generated knobs, presets saved in the project, an "open editor on the Mac" button, re-render on change | The plugin round-trips from a phone: change a knob, hear the re-render |
+| **0.66** | Editing basics | Undo/redo, and recording audio onto tracks | 50-step undo; a mic take lands on the grid at the right offset |
+| **0.67** | Tempo and jobs | Re-stretch audio clips on tempo change, Demucs as a background job with progress | Tempo change keeps clips in sync; separation shows progress |
+| 0.68+ | Accuracy and backlog | Stage 2 patch mapping on real stems, HITS and Genre accuracy, DUET beatbox accuracy, `score.abc` to PULSAR-16, Applio voice run, real-library REX test | Per item |
 
-These run alongside releases where they fit: tests for the chunk readers and the picker (start with 0.59), the
-Brave check (as soon as you can reload), and SQLite for the index if load time turns out to matter.
+These run alongside releases where they fit: tests for the chunk readers and the picker (start with 0.60), the
+SQLite for the index if load time turns out to matter.
 
 ---
 
@@ -106,21 +107,21 @@ Size: S = a day or less, M = a few days, L = a week or more.
 
 | # | Request | Why | Size | Status |
 |---|---|---|---|---|
-| FR-1 | **Use third-party plugins** (AU and VST3: Massive X, Serum, Kontakt, the Reason Rack Plugin…) | Real instruments and pro effects | L | Planned 0.63–0.64; design in section 4 |
+| FR-1 | **Use third-party plugins** (AU and VST3: Massive X, Serum, Kontakt, the Reason Rack Plugin…) | Real instruments and pro effects | L | Planned 0.64–0.65; design in section 4 |
 | FR-2 | **Browser-native plugins** (Web Audio Modules 2.0, Faust) | Real-time plugins that also work from the phone | M | After FR-1; research |
 | FR-3 | Real-time plugin playback (not only rendered) | Play a plugin live while arranging | L | Research; needs a native audio helper |
-| FR-4 | Sampler instruments: SFZ, SoundFont, Logic EXS | Played, recorded instruments without plugins | M | Planned 0.62 |
-| FR-5 | Real drum kits from the library on drum pads | Live drums instead of synthesized ones | M | Planned 0.61 |
-| FR-6 | Loop parts in "Make a full song" | Real playing in one-click songs | M | Planned 0.61 |
-| FR-7 | Undo/redo | Basic editing safety | M | Planned 0.66 |
-| FR-8 | Record audio onto tracks | Vocals and instruments into the arrangement | M | Planned 0.66 |
-| FR-9 | Re-stretch audio on tempo change | Change tempo without breaking loops | M | Planned 0.66 |
+| FR-4 | Sampler instruments: SFZ, SoundFont, Logic EXS | Played, recorded instruments without plugins | M | Planned 0.63 |
+| FR-5 | Real drum kits from the library on drum pads | Live drums instead of synthesized ones | M | Planned 0.62 |
+| FR-6 | Loop parts in "Make a full song" | Real playing in one-click songs | M | Planned 0.62 |
+| FR-7 | Undo/redo | Basic editing safety | M | Planned 0.67 |
+| FR-8 | Record audio onto tracks | Vocals and instruments into the arrangement | M | Planned 0.67 |
+| FR-9 | Re-stretch audio on tempo change | Change tempo without breaking loops | M | Planned 0.67 |
 | FR-10 | MIDI controller input (Web MIDI) | Play PULSAR-16 and plugins from a keyboard | S | Not scheduled |
 | FR-11 | MIDI file import and export | Move parts to and from other DAWs | S | Not scheduled |
 | FR-12 | Stem export as a Logic or Ableton project | Finish songs in a full DAW | M | Not scheduled |
-| FR-13 | Version and update check in the app | Know what's running; show new releases | S | Planned 0.60 |
+| FR-13 | Version and update check in the app | Know what's running; show new releases | S | Planned 0.61 |
 | FR-14 | Licence for the repo | Clarify reuse; needed before selling | S | Open decision |
-| FR-15 | **Plugin catalogue and installer** (Slop Free Audio Club and similar lists) | Find free and open-source plugins and install them without leaving Pulsar | M | Planned with 0.63–0.64; design in section 4 |
+| FR-15 | **Plugin catalogue and installer** (Slop Free Audio Club and similar lists) | Find free and open-source plugins and install them without leaving Pulsar | M | Planned with 0.64–0.65; design in section 4 |
 
 ---
 
@@ -155,13 +156,13 @@ live playback comes later.
    versions, and Windows' `Common Files/VST3`), plus any folder the user adds. Each plugin is test-loaded once in
    the worker, recording its name, maker, type, whether it's an instrument or effect, and its parameter list. A
    plugin that fails gets marked "won't load" with the reason. The results are cached like the sound index.
-3. **Render (phase 1, 0.63).**
+3. **Render (phase 1, 0.64).**
    - **Instrument:** a PULSAR-16 note clip is sent as MIDI, rendered through the plugin at the project tempo, and
      comes back as an audio clip.
    - **Effect:** a track or clip is rendered through a chain of plugins.
 
    Results are cached by clip, plugin state and tempo, so unchanged parts don't render again.
-4. **Rack device (phase 2, 0.64).** A PLUGIN device in the Studio rack:
+4. **Rack device (phase 2, 0.65).** A PLUGIN device in the Studio rack:
    - Knobs are generated from the plugin's parameters (up to 16, with search for the rest), so it works from the
      phone.
    - Presets and the plugin's full state are saved in the project file.
@@ -208,7 +209,7 @@ download URL, no source repo and no checksum.**
   timeouts and a per-plugin "known issues" note.
 - **Mac-only items (AU, Apple's system AUs) need a check**, and Windows users would see VST3 only.
 
-### Phase 1 checklist (0.63)
+### Phase 1 checklist (0.64)
 1. Add the plugin worker and its library to `requirements.txt`, behind an optional "plugins" install step.
 2. Add `backend/plugins.py`: scan, test-load and cache.
 3. Add `/plugins` (list), `/plugins/render` (MIDI or audio in, WAV out) and `/plugins/scan`.

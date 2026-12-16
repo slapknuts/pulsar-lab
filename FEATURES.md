@@ -1,6 +1,6 @@
 # Pulsar Lab: features
 
-Version **0.58-beta** (Dec 15, 2026). This lists what Pulsar does today and what's planned. Details and how-tos
+Version **0.59-beta** (Dec 15, 2026). This lists what Pulsar does today and what's planned. Details and how-tos
 are in [SETUP.md](SETUP.md); the work plan is in [PLAN.md](PLAN.md); release notes are in
 [CHANGELOG.md](CHANGELOG.md).
 
@@ -231,15 +231,15 @@ Release order, one version per push (see PLAN.md for the "done when" checks).
 
 | Version | Theme | What it adds |
 |---|---|---|
-| 0.59 | Loop mix | Loop tracks mixed by role (bass mono and ducked, drum compression, harmony high-pass and low-mid dip, width); duplicate sounds removed from the index; before/after spectrum check for mud |
-| 0.60 | Live feel 2 | Timing and loudness variation on bass, chords and lead; per-hit drum variation; slow analog drift on the synth; version shown in the app |
-| 0.61 | Real sounds in one-click songs | Real drum samples from your library on the pads; real loops for bass, chords and lead (choose synth, real or mixed per part); recorded room and plate reverbs |
-| 0.62 | Sampler instruments | SFZ and SoundFont instruments, plus Logic Sampler (EXS) instruments whose samples are on disk |
-| 0.63 | Plugins, phase 1 | Use installed **AU and VST3 plugins** (Massive X, Serum, Kontakt, the Reason Rack Plugin…): render note clips through instruments and tracks through effects |
-| 0.64 | Plugins, phase 2 | Plugin device in the rack with knobs (works from the phone), presets saved in the project, open the plugin's window on the Mac; **plugin catalogue and installer** for free and open-source plugins (e.g. Slop Free Audio Club), installed into your own plugin folders, never bypassing macOS security |
-| 0.65 | Editing basics | Undo/redo; record audio onto tracks |
-| 0.66 | Tempo and jobs | Audio re-stretches when the tempo changes; stem separation runs in the background with progress |
-| 0.67+ | Accuracy | Real-material tuning for patch mapping, HITS and the Genre lab, and DUET beatbox; `score.abc` to PULSAR-16; first real Applio training run; real REX library test |
+| 0.60 | Loop mix | Loop tracks mixed by role (bass mono and ducked, drum compression, harmony high-pass and low-mid dip, width); duplicate sounds removed from the index; before/after spectrum check for mud |
+| 0.61 | Live feel 2 | Timing and loudness variation on bass, chords and lead; per-hit drum variation; slow analog drift on the synth; version shown in the app |
+| 0.62 | Real sounds in one-click songs | Real drum samples from your library on the pads; real loops for bass, chords and lead (choose synth, real or mixed per part); recorded room and plate reverbs |
+| 0.63 | Sampler instruments | SFZ and SoundFont instruments, plus Logic Sampler (EXS) instruments whose samples are on disk |
+| 0.64 | Plugins, phase 1 | Use installed **AU and VST3 plugins** (Massive X, Serum, Kontakt, the Reason Rack Plugin…): render note clips through instruments and tracks through effects |
+| 0.65 | Plugins, phase 2 | Plugin device in the rack with knobs (works from the phone), presets saved in the project, open the plugin's window on the Mac; **plugin catalogue and installer** for free and open-source plugins (e.g. Slop Free Audio Club), installed into your own plugin folders, never bypassing macOS security |
+| 0.66 | Editing basics | Undo/redo; record audio onto tracks |
+| 0.67 | Tempo and jobs | Audio re-stretches when the tempo changes; stem separation runs in the background with progress |
+| 0.68+ | Accuracy | Real-material tuning for patch mapping, HITS and the Genre lab, and DUET beatbox; `score.abc` to PULSAR-16; first real Applio training run; real REX library test |
 
 ### Feature requests (not yet scheduled)
 - **Browser-native plugins** (Web Audio Modules 2.0, Faust): real-time plugins that also run on the phone.
@@ -251,7 +251,7 @@ Release order, one version per push (see PLAN.md for the "done when" checks).
 - **A licence for the repo.**
 
 ### Fixes and upkeep (alongside releases)
-- Check the remaining wide canvases (ruler, clips) and close the Brave rendering issue.
+- Long clips still draw on a canvas as wide as the clip; cap them like the ruler if they show the same box.
 - Clearer notice when the server is running older code than is on disk.
 - Faster sound index (SQLite), and clean-up of entries from packs that were deleted.
 - Tests for the file readers, the loop picker and the audio engine, run on every push.
@@ -264,8 +264,6 @@ Release order, one version per push (see PLAN.md for the "done when" checks).
 - Licences: ACE Music's model licence and any plugin-hosting library, before Pulsar is sold.
 
 ### Known issues
-- Broken-image boxes on track rows were seen in Brave on macOS; 0.55's grid change may fix it, and this is
-  unconfirmed.
-- Songs from "Make a full song" sound synthetic: every part is a basic oscillator (0.60 and 0.61 address this).
+- Songs from "Make a full song" sound synthetic: every part is a basic oscillator (0.61 and 0.62 address this).
 - The sample index is a 135 MB JSON file; SQLite is under consideration.
 - No tests or CI yet.
