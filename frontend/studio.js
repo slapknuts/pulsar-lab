@@ -2124,7 +2124,7 @@
       $("#sroots").textContent = d.roots.filter((r) => r.exists).map((r) => `✓ ${r.path.replace(/^(\/(Users|home)\/[^/]+|\/root)(?=\/)/, "~")} (${r.count})`).join("\n") +
         (offN ? `\n⚠ offline: ${offN} sounds on a drive that isn't mounted (${[...new Set(offline.map((r) => r.path.split("/").slice(0, 3).join("/")))].join(", ")}); loop songs skip them until it's plugged in` : "") +
         (missing ? `\n(${missing} usual Logic/Apple Loops place${missing > 1 ? "s" : ""} not found on this Mac)` : "") +
-        (d.status.running ? `\nscanning… ${d.status.found} sounds so far` : `\n${d.total} sounds indexed`) +
+        (d.status.running ? `\nscanning… ${d.status.found} sounds so far` : `\n${d.total} sounds indexed` + (d.duplicates ? ` (${d.duplicates} duplicate copies hidden from search and loop songs)` : "")) +
         (u ? `\n${d.status.unpacking ? "importing" : "imported"} ${u.done}/${u.total} packs → ${u.dest} (${u.files} audio files)` +
           (u.skipped ? `\n  ${u.skipped} packs were already imported` : "") + (u.loose ? `\n  ${u.loose} loose audio files indexed where they are` : "") +
           (u.unsupported && Object.keys(u.unsupported).length ? `\n  can't read: ${Object.entries(u.unsupported).map(([k, n]) => `${n} ${k}`).join(", ")}` : "") +

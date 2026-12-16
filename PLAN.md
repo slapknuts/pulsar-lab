@@ -17,10 +17,13 @@ numbers move up by one when a fix-only release goes out. Items marked
 ### Loop songs (the muddy sound)
 - Fixed in 0.57: unknown tempos, offline files, key lock, Apple song sets and half/double-time tempos. A loop with
   an ambiguous length (two bar counts fit) is still left out rather than guessed.
-- **Loop tracks barely get mixed.** `autoMix()` gives audio tracks only a volume and a 150 Hz high-pass. There's no
-  bass mono or duck, no drum compression, no low-mid dip and no width.
-- **About 40% of the index is duplicates.** 82,055 items share a name and size with another item, from nested roots
-  and a second unpack of the Ultimate Rave library.
+- **Loop mix: done (not yet pushed).** Loop tracks are mixed by role, and auto-master corrects tonal balance. Measured
+  on five loop songs: house and funk meet the 0.60 check; hip-hop, techno and pop are brighter but not yet within it.
+  Pop's sub-heavy bass loop needs a per-loop fix (e.g. a measured low cut on loops whose sub dominates).
+- **Some harmony picks are effects.** A "Bell Riser FX" loop was picked as harmony; Apple's texture/atmosphere category
+  maps to pad. `[VERIFY]` how many pads are really risers.
+- **Duplicates: hidden (not yet pushed).** The 82,055 extra copies (same name and size) stay in the index but are
+  left out of search and loop songs. Nested roots were already walked once, so no file was indexed twice by path.
 - **24 uncompressed (PCM) CAF loops still have no tempo**, because their length is only read from the `pakt` chunk.
 - **199 Apple Loops have key "Bc"** (read as B). `[VERIFY]` what Apple means by it.
 

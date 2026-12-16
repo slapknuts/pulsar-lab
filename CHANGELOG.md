@@ -17,6 +17,14 @@ Not pushed yet; gets a version number when it's pushed.
 - **Auto-master sets tonal balance, not just loudness.** It measures octave bands and moves the master's low shelf
   (100 Hz) and high shelf (6 kHz) toward a target, in two passes, before matching loudness. Limits: lows −8 to +3 dB,
   top −3 to +6 dB. The result line says what it did.
+- **Duplicate sounds are hidden.** 82,055 of the 208,072 indexed sounds are extra copies of a file stored elsewhere
+  (same name and size): mostly the Ultimate Rave library unpacked a second time, and Logic Addons that repeat installed
+  Apple Loops. Search and loop songs now show each file once: a copy on a mounted drive first, then one outside a
+  "Pulsar Unpacked" folder, then the shortest path. Nothing is deleted, and the SOUNDS tab says how many copies are
+  hidden. Loop-song checks are unchanged (20 songs: all six parts found, no tempo, key or offline violations, 4.2 of 6
+  parts from one song set), and building a song takes about half as long.
+- **Faster searches:** checking for unplugged drives no longer counts the whole index each time (a search went from
+  about 430 ms to 1 ms).
 - **Fixed: auto-master measured the wrong part of loop songs.** A new song's 2-bar default cycle covers the intro
   (keys only), so loudness was set from a quiet part and the drops came out louder than the target. Auto-master now
   uses the cycle only when it's 8 bars or longer, and otherwise the first drop or chorus.

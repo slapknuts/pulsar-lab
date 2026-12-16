@@ -722,7 +722,7 @@ SRC_PATTERNS.append((re.compile(r"^/sounds/file/([a-f0-9]{14})\.wav$"), lambda m
 def sounds_roots():
     import rexconv
     rs = rexconv.status()
-    return jsonify({"roots": SOUNDS.roots(), "status": SOUNDS.state, "total": len(SOUNDS.items), "rex": {"state": rs[0], "detail": rs[1]}})
+    return jsonify({"roots": SOUNDS.roots(), "status": SOUNDS.state, "total": len(SOUNDS.items), "duplicates": len(SOUNDS.duplicates()), "rex": {"state": rs[0], "detail": rs[1]}})
 
 
 @app.post("/sounds/roots")

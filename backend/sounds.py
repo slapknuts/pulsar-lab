@@ -260,9 +260,32 @@ class Library:
         return {"files": len(files), "dest": str(dest)}
 
     # ---- compose: choose loops that work together ----
+    def duplicates(self):
+        """Ids of extra copies of the same file (same name and size in another folder), e.g. a pack unpacked twice
+        or Logic Addons that repeat installed Apple Loops. One copy of each stays visible: a copy that's online, then
+        one outside a "Pulsar Unpacked" folder, then the shortest path. Nothing is deleted; the index keeps them all."""
+        offline = self.offline_prefixes()
+        sig = (id(self.items), len(self.items), offline)
+        if getattr(self, "_dup_sig", None) == sig:
+            return self._dups
+        groups = {}
+        for i in self.items:
+            groups.setdefault((os.path.basename(i["path"]).lower(), i.get("size")), []).append(i)
+        dups = set()
+        for g in groups.values():
+            if len(g) < 2:
+                continue
+            g.sort(key=lambda i: (bool(offline) and i["path"].startswith(offline), "/Pulsar Unpacked/" in i["path"], len(i["path"]), i["path"]))
+            dups.update(i["id"] for i in g[1:])
+        self._dup_sig, self._dups = sig, dups
+        return dups
+
     def offline_prefixes(self):
-        """Folders of indexed sounds that aren't reachable right now (an unplugged drive)."""
-        return tuple(r["path"].rstrip(os.sep) + os.sep for r in self.roots() if not r["exists"])
+        """Folders of indexed sounds that aren't reachable right now (an unplugged drive). Cheap: no counting."""
+        f = self.dir / "roots.json"
+        extra = json.loads(f.read_text()) if f.exists() else []
+        allr = dict.fromkeys([os.path.expanduser(r) for r in DEFAULT_ROOTS] + extra)
+        return tuple(r.rstrip(os.sep) + os.sep for r in allr if not Path(r).is_dir())
 
     def compose(self, genre_words=(), bpm=None, key=None, seed=0, avoid=()):
         """Pick a drum loop (two if possible: verse and chorus), bass, harmony, a lead/hook, a vocal and an fx,
@@ -271,9 +294,10 @@ class Library:
         import random
         rnd = random.Random(seed)
         offline = self.offline_prefixes()
+        dups = self.duplicates()
         loops, n_off = [], 0
         for i in self.items:
-            if i["kind"] != "loop" or not i.get("dur") or i["dur"] < 1.5 or i["id"] in avoid:
+            if i["kind"] != "loop" or not i.get("dur") or i["dur"] < 1.5 or i["id"] in avoid or i["id"] in dups:
                 continue
             if offline and i["path"].startswith(offline):
                 n_off += 1
@@ -370,8 +394,10 @@ class Library:
     # ---- search ----
     def search(self, q="", kind="", cat="", bpm=None, near=None, limit=200):
         words = [w for w in re.split(r"\s+", q.lower().strip()) if w]
-        out = []
+        out, dups = [], self.duplicates()
         for i in self.items:
+            if i["id"] in dups:
+                continue
             hay = i["search"]
             if words and not all(w in hay for w in words):
                 continue
