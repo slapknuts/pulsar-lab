@@ -24,7 +24,8 @@ AUDIO = {".wav", ".aif", ".aiff", ".caf", ".mp3", ".m4a", ".flac"}
 DEFAULT_ROOTS = ["/Library/Audio/Apple Loops", "~/Library/Audio/Apple Loops", "/Library/Application Support/Logic",
                  "~/Music/Audio Music Apps/Apple Loops", "~/Music/Audio Music Apps/Samples", "~/Music/Samples"]
 NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-INDEX_V = 3  # bump when describe() learns to read something new; older entries are read again on the next scan
+FX_WORDS = re.compile(r"\b(fx|sfx|riser|rise|uplifter|downlifter|impact|sweep|whoosh|transition|noise)\b", re.I)
+INDEX_V = 4  # bump when describe() learns to read something new; older entries are read again on the next scan
 # Apple Loops CAFs keep their labels (category, beat count, key, genre, descriptors) in a uuid chunk after the audio
 APPLE_LOOP_UUID = bytes.fromhex("29819273b5bf4aefb78d62d1ef90bb2c")
 APPLE_CAT = {"drums": "drums", "percussion": "percussion", "bass": "bass", "vocals": "vocal", "guitars": "guitar",
@@ -322,6 +323,8 @@ class Library:
         def fits(i, role):
             if role == "fx":
                 return True
+            if role in ("harmony", "lead") and FX_WORDS.search(i["name"]):  # a "Bell Riser FX" isn't a keys part
+                return False
             fb = fit_bpm(i)
             if not fb or not 0.8 < bpm / fb < 1.25:  # unknown tempo, or a stretch big enough to smear
                 return False
@@ -655,11 +658,16 @@ def _read_chunks(p, ext):
                     break
                 cid, size = h[:4], struct.unpack(">q", h[4:])[0]
                 if size < 0:  # data chunk to end of file
+                    if cid == b"data":
+                        meta["cafdata"] = os.fstat(f.fileno()).st_size - f.tell() - 4
                     break
+                if cid == b"data":  # uncompressed (PCM) CAFs have no pakt chunk: their length comes from the data size
+                    meta["cafdata"] = size - 4  # minus the 4-byte edit count
                 if cid in (b"desc", b"pakt", b"info") and size < 200000:
                     d = f.read(size)
                     if cid == b"desc":
                         meta["sr"] = struct.unpack(">d", d[:8])[0]
+                        meta["cafbpp"], meta["caffpp"] = struct.unpack(">II", d[16:24])
                     elif cid == b"pakt":
                         meta["frames"] = struct.unpack(">q", d[8:16])[0]
                     else:
@@ -686,6 +694,8 @@ def _read_chunks(p, ext):
                         meta["tags"] = " ".join(a.get(k, "") for k in ("category", "subcategory", "genre", "descriptors")).replace(",", " ")[:300]
                 else:
                     f.seek(size, 1)  # keep walking: the Apple label chunk comes after the audio data
+            if not meta.get("frames") and meta.get("cafbpp") and meta.get("cafdata"):
+                meta["frames"] = meta["cafdata"] // meta["cafbpp"] * max(1, meta.get("caffpp") or 1)
     return meta
 
 
