@@ -24,6 +24,8 @@ AUDIO = {".wav", ".aif", ".aiff", ".caf", ".mp3", ".m4a", ".flac"}
 DEFAULT_ROOTS = ["/Library/Audio/Apple Loops", "~/Library/Audio/Apple Loops", "/Library/Application Support/Logic",
                  "~/Music/Audio Music Apps/Apple Loops", "~/Music/Audio Music Apps/Samples", "~/Music/Samples"]
 NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+FULL_BEAT = re.compile(r"\b(beat|beats|groove|drums|drum ?kit|kit|break|breakbeat)\b", re.I)
+DRUM_STEM = re.compile(r"\b(kick|kicks|topper|hi ?hats?|hats?|snare|clap|shaker|tambourine|ride|cymbals?|crash|perc|percussion|toms?|rim|conga|bongo|cowbell)\b", re.I)
 FX_WORDS = re.compile(r"\b(fx|sfx|riser|rise|uplifter|downlifter|impact|sweep|whoosh|transition|noise)\b", re.I)
 INDEX_V = 4  # bump when describe() learns to read something new; older entries are read again on the next scan
 # Apple Loops CAFs keep their labels (category, beat count, key, genre, descriptors) in a uuid chunk after the audio
@@ -65,7 +67,10 @@ class Library:
         def count(r):
             deeper = [o for o in allr if o != r and o.startswith(r.rstrip(os.sep) + os.sep)]
             return sum(1 for i in self.items if i["path"].startswith(r.rstrip(os.sep) + os.sep) and not any(i["path"].startswith(o + os.sep) for o in deeper))
-        return [{"path": r, "exists": Path(r).is_dir(), "custom": r in extra, "count": count(r)} for r in allr]
+        def inside(r):  # the outermost other root this one sits in (the scan walks it as part of that one)
+            outer = [o for o in allr if o != r and r.startswith(o.rstrip(os.sep) + os.sep)]
+            return min(outer, key=len) if outer else None
+        return [{"path": r, "exists": Path(r).is_dir(), "custom": r in extra, "count": count(r), "inside": inside(r)} for r in allr]
 
     def add_root(self, path):
         p = Path(os.path.expanduser(path.strip().strip('"').strip("'"))).resolve()
@@ -337,6 +342,8 @@ class Library:
 
         def score(i, role, anchor):
             sc = rnd.random() * 1.5
+            if role == "drums":  # the drum part plays alone: a full beat, not a kick or hat stem on its own
+                sc += 4 if FULL_BEAT.search(i["name"]) else -4 if DRUM_STEM.search(i["name"]) else 0
             if words and any(w in i["search"] for w in words):
                 sc += 4
             fb = fit_bpm(i)
@@ -375,8 +382,11 @@ class Library:
                 continue
             if not key and role == "harmony" and cand[0].get("key"):
                 key = cand[0]["key"] if cand[0]["key"].endswith("minor") else cand[0]["key"] + " major"
-            n = 2 if role == "drums" and len(cand) > 1 else 1
-            picks[role] = cand[:n]
+            if role == "drums":  # a main groove and a bigger one: two different loops, not two copies of one name
+                second = next((i for i in cand[1:] if i["name"].lower() != cand[0]["name"].lower()), None)
+                picks[role] = [cand[0]] + ([second] if second else [])
+            else:
+                picks[role] = cand[:1]
             if anchor is None:
                 anchor = (song_set(cand[0]), cand[0]["pack"])
         key = key or "A minor"

@@ -1022,24 +1022,26 @@
   // A mix for recorded loops by role: rumble and mud out of everything that isn't bass, the bass narrowed and
   // controlled, drums glued, harmony and lead lifted out of the low mids. Width and ducking are set in autoMix.
   function loopMix(t, lr) {
-    const d = t.devices;
+    const d = t.devices, tone = t.loopTone; // tone: the loop's own 63-vs-250 Hz and 8 kHz-vs-pink levels, measured when built
     d.reverb.on = false; d.delay.on = false; d.comp.on = false; d.filter.on = false;
     if (lr === "drums") {
       Object.assign(d.channel, { volume: 0.82, pan: 0 });
       Object.assign(d.filter, { on: true, type: 1, cutoff: 30, reso: 0.7 });
       Object.assign(d.eq, { on: true, low: 0, mid: -2, midf: 400, high: 3 });
       Object.assign(d.comp, { on: true, threshold: -18, ratio: 3, attack: 0.02, release: 0.12, makeup: 2 });
+      if (tone) d.eq.high = +E.clamp(3 + (-4 - tone.top) * 0.6, 2, 8).toFixed(1); // hats carry the top: lift dark drum loops more
     } else if (lr === "bass") {
       cleanBassTrack(t); d.channel.volume = 0.62; d.eq.low = -2; d.filter.cutoff = 35; // a recorded bass loop already has its weight
+      if (tone && tone.sub > 8) { d.eq.low = +E.clamp(-2 - (tone.sub - 8), -12, -2).toFixed(1); if (tone.sub > 12) d.filter.cutoff = 45; } // sub-heavy loop
     } else if (lr === "harmony") {
       Object.assign(d.channel, { volume: 0.55, pan: 0 });
       Object.assign(d.filter, { on: true, type: 1, cutoff: 120, reso: 0.7 });
-      Object.assign(d.eq, { on: true, low: 0, mid: -2.5, midf: 500, high: 2 });
+      Object.assign(d.eq, { on: true, low: 0, mid: -2.5, midf: 500, high: tone ? +E.clamp(2 + (-8 - tone.top) * 0.4, 1, 5).toFixed(1) : 2 });
       Object.assign(d.reverb, { on: true, type: 2, mix: 0.12, size: 2.8, damp: 0.5, width: 1 });
     } else if (lr === "lead") {
       Object.assign(d.channel, { volume: 0.55, pan: 0.1 });
       Object.assign(d.filter, { on: true, type: 1, cutoff: 180, reso: 0.7 });
-      Object.assign(d.eq, { on: true, low: 0, mid: -2, midf: 600, high: 2 });
+      Object.assign(d.eq, { on: true, low: 0, mid: -2, midf: 600, high: tone ? +E.clamp(2 + (-8 - tone.top) * 0.4, 1, 5).toFixed(1) : 2 });
       Object.assign(d.reverb, { on: true, type: 1, mix: 0.1, damp: 0.4, width: 1, predelay: 0.02 });
     } else if (lr === "vocal") {
       Object.assign(d.channel, { volume: 0.8, pan: 0 }); vocalChain(t);
@@ -1129,8 +1131,9 @@
       await measure(true);
       const b = bal.bands, lowNow = b[63] - b[250], topNow = bal.relPink[8000], tilt = tg.tilt;
       if (!(isFinite(lowNow) && isFinite(topNow) && b[250] > -150)) break;
-      mf.meq.low = +E.clamp(mf.meq.low + (tilt.low - lowNow) * 0.8, -8, 3).toFixed(1);
-      mf.meq.high = +E.clamp(mf.meq.high + (tilt.top - topNow) * 0.8, -3, 6).toFixed(1);
+      const k = pass ? 1 : 0.8; // the first pass is cautious, the second closes the gap
+      mf.meq.low = +E.clamp(mf.meq.low + (tilt.low - lowNow) * k, -8, 3).toFixed(1);
+      mf.meq.high = +E.clamp(mf.meq.high + (tilt.top - topNow) * k, -3, 6).toFixed(1);
       tone = `; tone: lows ${mf.meq.low >= 0 ? "+" : ""}${mf.meq.low} dB, top ${mf.meq.high >= 0 ? "+" : ""}${mf.meq.high} dB`;
     }
     let lu = await measure();
@@ -2121,7 +2124,12 @@
       const missing = d.roots.filter((r) => !r.exists && !r.custom).length;
       const offline = d.roots.filter((r) => !r.exists && r.custom && r.count);
       const offN = offline.reduce((a, r) => a + r.count, 0);
-      $("#sroots").textContent = d.roots.filter((r) => r.exists).map((r) => `✓ ${r.path.replace(/^(\/(Users|home)\/[^/]+|\/root)(?=\/)/, "~")} (${r.count})`).join("\n") +
+      const tilde = (p) => p.replace(/^(\/(Users|home)\/[^/]+|\/root)(?=\/)/, "~");
+      // a folder inside another listed folder is shown under it: the scan walks it as part of that folder
+      const live = d.roots.filter((r) => r.exists), tops = live.filter((r) => !r.inside);
+      $("#sroots").textContent = tops.map((r) => [`✓ ${tilde(r.path)} (${r.count})`].concat(
+        live.filter((c) => c.inside === r.path).sort((a, b) => a.path.localeCompare(b.path))
+          .map((c) => `   ↳ …${c.path.slice(r.path.length)} (${c.count}, scanned as part of the folder above)`)).join("\n")).join("\n") +
         (offN ? `\n⚠ offline: ${offN} sounds on a drive that isn't mounted (${[...new Set(offline.map((r) => r.path.split("/").slice(0, 3).join("/")))].join(", ")}); loop songs skip them until it's plugged in` : "") +
         (missing ? `\n(${missing} usual Logic/Apple Loops place${missing > 1 ? "s" : ""} not found on this Mac)` : "") +
         (d.status.running ? `\nscanning… ${d.status.found} sounds so far` : `\n${d.total} sounds indexed` + (d.duplicates ? ` (${d.duplicates} duplicate copies hidden from search and loop songs)` : "")) +
@@ -2232,14 +2240,19 @@
         const f = await (await fetch("/sounds/fit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: it.id, bpm: P.bpm, semitones: it.semitones }) })).json();
         if (f.error) throw new Error(`${it.name}: ${f.error}`);
         const buf = await loadBuffer(f.url);
-        return { role, k, it, url: f.url, beats: Math.max(4, Math.round((buf.duration * P.bpm) / 60 / 4) * 4) };
+        return { role, k, it, url: f.url, buf, beats: Math.max(4, Math.round((buf.duration * P.bpm) / 60 / 4) * 4) };
       })()));
       const fitted = await Promise.all(jobs);
       const form = formulaLib.structures[$("#lgstruct").value].form;
       P.sections = []; let at = 0; for (const [name, bars] of form) { P.sections.push({ name, start: at, length: bars * 4 }); at += bars * 4; }
       const tracks = {};
       for (const f of fitted) {
-        if (!tracks[f.role]) { const [nm, col] = ROLE_TRACK[f.role]; tracks[f.role] = newTrack("audio", nm, col); tracks[f.role].loopRole = f.role; }
+        if (!tracks[f.role]) {
+          const [nm, col] = ROLE_TRACK[f.role]; tracks[f.role] = newTrack("audio", nm, col); tracks[f.role].loopRole = f.role;
+          // measure the loop itself, so the mix can fix a sub-heavy bass or a dark drum loop on its own track
+          const b = E.octaveBands(f.buf);
+          tracks[f.role].loopTone = { sub: +(b.bands[63] - b.bands[250]).toFixed(1), top: +b.relPink[8000].toFixed(1) };
+        }
       }
       for (const sec of P.sections) {
         const parts = LOOP_PARTS[sec.name.split(" ")[0]] || LOOP_PARTS.Verse;
