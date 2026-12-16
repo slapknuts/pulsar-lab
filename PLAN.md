@@ -89,15 +89,42 @@ Each release is one push. "Done when" is the check that closes it.
 | **0.60** | Loop mix | (a) Role-based mix for loop tracks (bass mono and duck, drum compression, harmony high-pass and low-mid dip, width). (b) Index dedupe and nested-root cleanup. (c) Before/after spectrum measurement. | 63 Hz ≤ +3 dB over 250 Hz, and 8 kHz within 6 dB of pink, on a fixed-seed loop song |
 | **0.61** | Live feel 2 | (a) Timing and loudness variation on bass, chords and lead. (b) Per-hit drum variation (tone, decay, level). (c) Slow analog drift on PULSAR-16 oscillators. (d) Version shown in the Studio, and a clear "restart the server" notice. | An export shows note-to-note variation on every track; the version shows in the header |
 | **0.62** | Real sounds in "Make a full song" | (a) Drum pads loaded from library one-shots (kick, snare and hat by category and key). (b) An option to fill bass, chords and lead from real loops instead of oscillators. (c) Recorded room and plate reverbs. | One-click song with real drums; the user can choose synth, real or mixed per part |
-| **0.63** | Sampler instruments | SFZ and SoundFont instruments, plus Logic EXS instruments where their samples are on disk (reading `.exs` mappings), playable from PULSAR-16 note clips | A Logic piano or bass plays a generated part |
-| **0.64** | Plugins, phase 1 | Offline plugin rendering: effects and instruments (section 4) | A note clip renders through an installed AU or VST3 instrument and comes back as audio |
-| **0.65** | Plugins, phase 2 | A plugin device in the rack, auto-generated knobs, presets saved in the project, an "open editor on the Mac" button, re-render on change | The plugin round-trips from a phone: change a knob, hear the re-render |
-| **0.66** | Editing basics | Undo/redo, and recording audio onto tracks | 50-step undo; a mic take lands on the grid at the right offset |
-| **0.67** | Tempo and jobs | Re-stretch audio clips on tempo change, Demucs as a background job with progress | Tempo change keeps clips in sync; separation shows progress |
-| 0.68+ | Accuracy and backlog | Stage 2 patch mapping on real stems, HITS and Genre accuracy, DUET beatbox accuracy, `score.abc` to PULSAR-16, Applio voice run, real-library REX test | Per item |
+| **0.63+** | Phases 0–7 | Live performance and DAW roadmap: foundation, live core, DAW core, plugins, stage sync, AI showcase, native engine, release polish. Each phase ships as several 0.01 releases | See "Live performance and DAW phases" below |
 
-These run alongside releases where they fit: tests for the chunk readers and the picker (start with 0.60), the
+These run alongside releases where they fit: the accuracy backlog (Stage 2 patch mapping on real stems, HITS and Genre
+accuracy, DUET beatbox, `score.abc` to PULSAR-16, a real Applio voice run, a real-library REX test), and tests for the chunk readers and the picker (start with 0.60), the
 SQLite for the index if load time turns out to matter.
+
+### Live performance and DAW phases (from 0.63)
+
+From the live performance and DAW roadmap (Dec 16, 2026, a read of the repo at 15bf095). Pulsar already covers the
+song-making half of a DAW; what's missing is playing live and the editing basics. The order is: a shared foundation,
+then a clip launcher with MIDI control, then recording, automation and routing. Effort figures are estimates
+`[inferred]`. Version numbers are given out as each release ships, one per push.
+
+**Engine limits that shape the order**
+- The transport clock runs on the page's main thread: a 25 ms timer with 120 ms look-ahead. Heavy page work can delay
+  it, and a clip launch has to be queued at least 120 ms before the bar line. `[inferred]` risk, not measured.
+- Every note creates new Web Audio nodes and there's no AudioWorklet, so dense parts cost a lot of CPU. `[inferred]`
+- Every track goes straight to the master: no sends, returns or group buses.
+- Notes are step, length, pitch, accent and slide on a 16th grid, with no velocity and no off-grid timing.
+- No undo, split tool, fades or MIDI anywhere in the code.
+- The mic works only on 127.0.0.1 or over HTTPS, and the server has no sign-in while listening on all interfaces.
+
+| Phase | What it adds | Effort `[inferred]` | Done when |
+|---|---|---|---|
+| **0. Foundation** | Undo/redo (moved up from the old 0.66, because every later feature changes the project). Project format v2: per-note velocity and free length, slots for automation and routing; old projects still open. Clock and voices moved toward an AudioWorklet. Engine tests. Version shown in the app if 0.61 hasn't done it | 2–3 weeks | 50-step undo; old projects open; playback holds while the page is busy |
+| **1. Live core** | Clip launcher: tracks × scenes, launch quantize (bar or beat), stop, follow actions. Web MIDI input and MIDI learn (`[VERIFY]` Web MIDI in Brave on macOS). Tap tempo and nudge. Performance macros and FX: filter sweep, beat repeat, tape stop, XY pad. Freeze heavy tracks to audio. Stage mode: no AI or network calls mid-show, keep-awake, crash recovery, CPU meter | 3–4 weeks | A 30-minute set from a controller with no dropouts |
+| **2. DAW core** | Recording onto tracks (the old 0.66): monitoring, latency compensation, punch-in, takes and comping. Full piano roll: velocity, off-grid notes, quantize, recording from a MIDI keyboard. Automation lanes for any knob, clip gain, fades and crossfades. Sends and returns, group buses, sidechain from any track. Mixer view with a meter per track. Split and cut tools. MIDI file import and export. Tempo map, time signatures, warp markers, and audio that follows tempo (the old 0.67 re-stretch). Freeze or bounce in place, project versions, media clean-up. Demucs as a background job with progress | 4–6 weeks | Record a vocal, automate a filter, put reverb on a send, export MIDI |
+| **3. Plugins** | Sampler instruments (SFZ, SoundFont, EXS), AU/VST3 offline render and the rack device (the old 0.63–0.65, section 4), plugin catalogue and installer (FR-15), and Web Audio Modules 2.0 and Faust plugins in real time | 3–4 weeks | A VST3 instrument renders a part; a web plugin plays live |
+| **4. Stage sync and I/O** | MIDI clock out. Ableton Link through a Python Link library on the server relaying the beat to the page (`[inferred]`; jitter needs testing). Looper with overdub. Set lists with preloading and transitions. Cue or click to headphones (`[VERIFY]` separate channels on a multi-output interface). Lights on controller pad grids. Phone as a wireless controller, only behind sign-in and HTTPS | 3–4 weeks | Pulsar holds tempo with another app for a full set |
+| **5. AI showcase** | AI jam partner (Magenta RealTime 2 through MLX on Apple silicon, steered by key, tempo and a prompt, launched like a clip; `[VERIFY]` its licences; `[inferred]` the M3 Max runs it). Any song to a clip grid via Demucs stems. Variations of the playing clip queued for the next bar. Hum straight into a launcher slot. Set list advisor using HITS and loop key and energy. A short fixed list of stage voice commands. Jam recorder that turns launches and knob moves into an arrangement | 4–6 weeks; model setup is the unknown | A jam with the AI track, recorded to an arrangement |
+| **6. Native engine** (research) | A real-time AU/VST3 helper and lower-latency monitoring (pedalboard's AudioStream is one route; its GPL-3.0 question still stands). The wrapper decision: Electron keeps Web MIDI; Tauri on macOS uses WebKit, which has no Web MIDI (`[inferred]`). Decide after phase 4 | Large | A plugin plays live under the browser's transport |
+| **7. Release polish** | DAWproject export (Bitwig, Studio One and Cubase read it; Ableton and Logic don't, so stems stay the route there). Signed installer and update check. A licence. Docs, a demo project and a short video. Tests and CI. The SQLite index. A keyboard map and screen-reader labels | About 2 weeks | Someone else installs it and finishes a song |
+
+Browser latency is fine for launching clips and playing pads, and tight for monitoring a voice or guitar through
+effects (published measurements put a tuned Chrome at roughly 20–26 ms round trip). Pulsar stays a browser app; the
+native helper is only for real-time plugins (FR-3).
 
 ---
 
@@ -107,21 +134,35 @@ Size: S = a day or less, M = a few days, L = a week or more.
 
 | # | Request | Why | Size | Status |
 |---|---|---|---|---|
-| FR-1 | **Use third-party plugins** (AU and VST3: Massive X, Serum, Kontakt, the Reason Rack Plugin…) | Real instruments and pro effects | L | Planned 0.64–0.65; design in section 4 |
-| FR-2 | **Browser-native plugins** (Web Audio Modules 2.0, Faust) | Real-time plugins that also work from the phone | M | After FR-1; research |
-| FR-3 | Real-time plugin playback (not only rendered) | Play a plugin live while arranging | L | Research; needs a native audio helper |
-| FR-4 | Sampler instruments: SFZ, SoundFont, Logic EXS | Played, recorded instruments without plugins | M | Planned 0.63 |
+| FR-1 | **Use third-party plugins** (AU and VST3: Massive X, Serum, Kontakt, the Reason Rack Plugin…) | Real instruments and pro effects | L | Phase 3; design in section 4 |
+| FR-2 | **Browser-native plugins** (Web Audio Modules 2.0, Faust) | Real-time plugins that also work from the phone | M | Phase 3 |
+| FR-3 | Real-time plugin playback (not only rendered) | Play a plugin live while arranging | L | Phase 6 (research); needs a native audio helper |
+| FR-4 | Sampler instruments: SFZ, SoundFont, Logic EXS | Played, recorded instruments without plugins | M | Phase 3 |
 | FR-5 | Real drum kits from the library on drum pads | Live drums instead of synthesized ones | M | Planned 0.62 |
 | FR-6 | Loop parts in "Make a full song" | Real playing in one-click songs | M | Planned 0.62 |
-| FR-7 | Undo/redo | Basic editing safety | M | Planned 0.67 |
-| FR-8 | Record audio onto tracks | Vocals and instruments into the arrangement | M | Planned 0.67 |
-| FR-9 | Re-stretch audio on tempo change | Change tempo without breaking loops | M | Planned 0.67 |
-| FR-10 | MIDI controller input (Web MIDI) | Play PULSAR-16 and plugins from a keyboard | S | Not scheduled |
-| FR-11 | MIDI file import and export | Move parts to and from other DAWs | S | Not scheduled |
-| FR-12 | Stem export as a Logic or Ableton project | Finish songs in a full DAW | M | Not scheduled |
-| FR-13 | Version and update check in the app | Know what's running; show new releases | S | Planned 0.61 |
-| FR-14 | Licence for the repo | Clarify reuse; needed before selling | S | Open decision |
-| FR-15 | **Plugin catalogue and installer** (Slop Free Audio Club and similar lists) | Find free and open-source plugins and install them without leaving Pulsar | M | Planned with 0.64–0.65; design in section 4 |
+| FR-7 | Undo/redo | Basic editing safety | M | Phase 0 |
+| FR-8 | Record audio onto tracks | Vocals and instruments into the arrangement | L | Phase 2 |
+| FR-9 | Re-stretch audio on tempo change | Change tempo without breaking loops | L | Phase 2 (with a tempo map) |
+| FR-10 | MIDI controller input (Web MIDI) | Play PULSAR-16 and plugins from a keyboard; control a live set | M | Phase 1 |
+| FR-11 | MIDI file import and export | Move parts to and from other DAWs | S | Phase 2 |
+| FR-12 | DAWproject export (stems remain the route to Logic and Ableton) | Finish songs in a full DAW | M | Phase 7 |
+| FR-13 | Version and update check in the app | Know what's running; show new releases | S | Version shown 0.61; update check Phase 7 |
+| FR-14 | Licence for the repo | Clarify reuse; needed before selling | S | Phase 7 |
+| FR-15 | **Plugin catalogue and installer** (Slop Free Audio Club and similar lists) | Find free and open-source plugins and install them without leaving Pulsar | M | Phase 3; design in section 4 |
+| FR-16 | **Clip launcher** with scenes, launch quantize and follow actions | The core of a live set | L | Phase 1 |
+| FR-17 | Performance macros and FX (filter sweep, beat repeat, tape stop, XY pad) | Big moves with one hand | M | Phase 1 |
+| FR-18 | Stage mode and freeze to audio | Nothing drops out mid-show | M | Phase 1 |
+| FR-19 | Full piano roll (velocity, off-grid notes, quantize, keyboard recording) | Real note editing | M | Phase 2 |
+| FR-20 | Automation lanes, clip gain, fades and crossfades | Mixes that move | M | Phase 2 |
+| FR-21 | Sends, returns, group buses, sidechain from any track, mixer view | Proper routing | M | Phase 2 |
+| FR-22 | Tempo map, time signatures, warp markers | Songs that change tempo or metre | L | Phase 2 |
+| FR-23 | Looper with overdub | Build a song live | M | Phase 4 |
+| FR-24 | MIDI clock out and Ableton Link | Play in time with other gear and apps | M | Phase 4 |
+| FR-25 | Set lists, cue/click output, controller lights | Running a show | M | Phase 4 |
+| FR-26 | Phone as a wireless controller (behind sign-in and HTTPS) | Walk the room | M | Phase 4 |
+| FR-27 | **AI jam partner** (Magenta RealTime, local) | A band member that follows the song | L | Phase 5 |
+| FR-28 | Any song to a clip grid; variations on deck; hum into a slot | Live remixes from what's on the Mac | M | Phase 5 |
+| FR-29 | Set list advisor, stage voice commands, jam recorder | AI help that's safe on stage | M | Phase 5 |
 
 ---
 
@@ -156,13 +197,13 @@ live playback comes later.
    versions, and Windows' `Common Files/VST3`), plus any folder the user adds. Each plugin is test-loaded once in
    the worker, recording its name, maker, type, whether it's an instrument or effect, and its parameter list. A
    plugin that fails gets marked "won't load" with the reason. The results are cached like the sound index.
-3. **Render (phase 1, 0.64).**
+3. **Render (plugin step 1, in roadmap phase 3).**
    - **Instrument:** a PULSAR-16 note clip is sent as MIDI, rendered through the plugin at the project tempo, and
      comes back as an audio clip.
    - **Effect:** a track or clip is rendered through a chain of plugins.
 
    Results are cached by clip, plugin state and tempo, so unchanged parts don't render again.
-4. **Rack device (phase 2, 0.65).** A PLUGIN device in the Studio rack:
+4. **Rack device (plugin step 2, in roadmap phase 3).** A PLUGIN device in the Studio rack:
    - Knobs are generated from the plugin's parameters (up to 16, with search for the rest), so it works from the
      phone.
    - Presets and the plugin's full state are saved in the project file.
@@ -209,7 +250,7 @@ download URL, no source repo and no checksum.**
   timeouts and a per-plugin "known issues" note.
 - **Mac-only items (AU, Apple's system AUs) need a check**, and Windows users would see VST3 only.
 
-### Phase 1 checklist (0.64)
+### Plugin step 1 checklist (roadmap phase 3)
 1. Add the plugin worker and its library to `requirements.txt`, behind an optional "plugins" install step.
 2. Add `backend/plugins.py`: scan, test-load and cache.
 3. Add `/plugins` (list), `/plugins/render` (MIDI or audio in, WAV out) and `/plugins/scan`.
