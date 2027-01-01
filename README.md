@@ -47,4 +47,11 @@ network only. Don't expose it with Tailscale Funnel, port forwarding or a public
 
 ## Licence
 
-No licence has been chosen yet, so all rights are reserved.
+Copyright (C) 2026-2027 the Pulsar Studio authors.
+
+Pulsar Studio is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+version. It comes WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
+PURPOSE. The full text is in [LICENSE](LICENSE). `SPDX-License-Identifier: GPL-3.0-or-later`
+
+The separate tools, models and sound libraries it works with keep their own licences.

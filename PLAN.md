@@ -66,7 +66,7 @@ numbers move up by one when a fix-only release goes out. Items marked
 - **First-real-run `[VERIFY]` items in SETUP.md:** Demucs `htdemucs_ft` end to end, MPS coverage, and the firewall
   prompt.
 - **REX conversion has never run against the real REX Shared Library.**
-- **The public repo still has personal mentions** (kept on purpose) **and no licence.**
+- **The public repo still has personal mentions** (kept on purpose).
 
 ### Open decisions
 - Launcher: Terminal or launchd. launchd can't read `~/Documents` because of macOS privacy protection.
@@ -121,7 +121,7 @@ then a clip launcher with MIDI control, then recording, automation and routing. 
 | **4. Stage sync and I/O** | MIDI clock out. Ableton Link through a Python Link library on the server relaying the beat to the page (`[inferred]`; jitter needs testing). Looper with overdub. Set lists with preloading and transitions. Cue or click to headphones (`[VERIFY]` separate channels on a multi-output interface). Lights on controller pad grids. Phone as a wireless controller, only behind sign-in and HTTPS | 3–4 weeks | Pulsar holds tempo with another app for a full set |
 | **5. AI showcase** | AI jam partner (Magenta RealTime 2 through MLX on Apple silicon, steered by key, tempo and a prompt, launched like a clip; `[VERIFY]` its licences; `[inferred]` the M3 Max runs it). Any song to a clip grid via Demucs stems. Variations of the playing clip queued for the next bar. Hum straight into a launcher slot. Set list advisor using HITS and loop key and energy. A short fixed list of stage voice commands. Jam recorder that turns launches and knob moves into an arrangement | 4–6 weeks; model setup is the unknown | A jam with the AI track, recorded to an arrangement |
 | **6. Native engine** (research) | A real-time AU/VST3 helper and lower-latency monitoring (pedalboard's AudioStream is one route; its GPL-3.0 question still stands). The wrapper decision: Electron keeps Web MIDI; Tauri on macOS uses WebKit, which has no Web MIDI (`[inferred]`). Decide after phase 4 | Large | A plugin plays live under the browser's transport |
-| **7. Release polish** | DAWproject export (Bitwig, Studio One and Cubase read it; Ableton and Logic don't, so stems stay the route there). Signed installer and update check. A licence. Docs, a demo project and a short video. Tests and CI. The SQLite index. A keyboard map and screen-reader labels | About 2 weeks | Someone else installs it and finishes a song |
+| **7. Release polish** | DAWproject export (Bitwig, Studio One and Cubase read it; Ableton and Logic don't, so stems stay the route there). Signed installer and update check. Docs, a demo project and a short video. Tests and CI. The SQLite index. A keyboard map and screen-reader labels | About 2 weeks | Someone else installs it and finishes a song |
 
 Browser latency is fine for launching clips and playing pads, and tight for monitoring a voice or guitar through
 effects (published measurements put a tuned Chrome at roughly 20–26 ms round trip). Pulsar stays a browser app; the
@@ -148,7 +148,7 @@ Size: S = a day or less, M = a few days, L = a week or more.
 | FR-11 | MIDI file import and export | Move parts to and from other DAWs | S | Phase 2 |
 | FR-12 | DAWproject export (stems remain the route to Logic and Ableton) | Finish songs in a full DAW | M | Phase 7 |
 | FR-13 | Version and update check in the app | Know what's running; show new releases | S | Version shown 0.61; update check Phase 7 |
-| FR-14 | Licence for the repo | Clarify reuse; needed before selling | S | Phase 7 |
+| ~~FR-14~~ | Licence for the repo (done: GPL-3.0-or-later) | Clarify reuse; needed before selling | S | Done |
 | FR-15 | **Plugin catalogue and installer** (Slop Free Audio Club and similar lists) | Find free and open-source plugins and install them without leaving Pulsar | M | Phase 3; design in section 4 |
 | FR-16 | **Clip launcher** with scenes, launch quantize and follow actions | The core of a live set | L | Phase 1 |
 | FR-17 | Performance macros and FX (filter sweep, beat repeat, tape stop, XY pad) | Big moves with one hand | M | Phase 1 |

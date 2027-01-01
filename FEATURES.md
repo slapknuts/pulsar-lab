@@ -251,7 +251,7 @@ Release order, one version per push (see PLAN.md for the "done when" checks). Ef
 | 4 | Stage sync | MIDI clock out; Ableton Link (*not yet tested for timing*); a looper with overdub; set lists with preloading and transitions; cue or click to headphones (*multi-output interfaces not yet checked*); lights on controller pads; the phone as a wireless controller, behind sign-in and HTTPS | 3–4 weeks |
 | 5 | AI showcase | An **AI jam partner** that plays along live on your Mac (Magenta RealTime; *licence and performance on this Mac not yet checked*); any song split into stems you can launch; new variations of the playing clip queued for the next bar; hum straight into a launcher slot; a set list advisor; a short list of stage voice commands; a jam recorder that turns a live set into an arrangement | 4–6 weeks |
 | 6 | Native engine (research) | Real-time AU/VST3 playback and lower-latency monitoring through a native helper; deciding on a desktop wrapper | Large |
-| 7 | Release polish | DAWproject export (opens in Bitwig, Studio One and Cubase); signed installer and update check; a licence; docs, a demo project and a short video; tests and CI; a faster sound index; a keyboard map and screen-reader labels | About 2 weeks |
+| 7 | Release polish | DAWproject export (opens in Bitwig, Studio One and Cubase); signed installer and update check; docs, a demo project and a short video; tests and CI; a faster sound index; a keyboard map and screen-reader labels | About 2 weeks |
 
 Alongside these: accuracy work on real material (patch mapping, HITS and the Genre lab, DUET beatbox), `score.abc` to
 PULSAR-16, a first real Applio training run and a real REX library test.
