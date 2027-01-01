@@ -27,19 +27,18 @@ You need Homebrew's `python3.12`, because torch has no 3.14 wheels.
     bash scripts/setup.sh      # one time; asks before the ~2–3 GB torch/demucs install
     bash scripts/run.sh        # prints the local and Tailscale URLs
 
-Then open one of the two pages, on the Mac or from your phone over Tailscale:
+Then open one of the two pages on the Mac. From your phone, use the Tailscale URL that `run.sh` prints.
 
 - **Studio** (`http://127.0.0.1:8800/studio`): arrange, generate, mix and export songs.
 - **Lab** (`http://127.0.0.1:8800/`): separate stems, analyse sounds and hum instruments.
 
-Don't move the folder after setup, because the venv uses absolute
-paths. [SETUP.md](SETUP.md) is the full runbook: every feature, the optional tools, and the gotchas.
+Don't move the folder after setup, because the venv uses absolute paths. [SETUP.md](SETUP.md) is the full runbook: every feature, the optional tools, and the gotchas.
 
 ## What isn't in this repo
 
 No audio, samples, loops or model weights. Demucs downloads its model on first run. ACE Music, Applio,
-Ollama, ffmpeg and the REX Shared Library are optional and found at run time if you've installed them. The SOUNDS tab indexes loop libraries already on your Mac, such as Apple Loops, which
-remain under their own licences.
+Ollama, ffmpeg and the REX Shared Library are optional and found at run time if you've installed them.
+The SOUNDS tab indexes loop libraries already on your Mac, such as Apple Loops, which remain under their own licences.
 
 ## Security
 
