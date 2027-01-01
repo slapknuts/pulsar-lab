@@ -54,4 +54,5 @@ License as published by the Free Software Foundation, either version 3 of the Li
 version. It comes WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR
 PURPOSE. The full text is in [LICENSE](LICENSE). `SPDX-License-Identifier: GPL-3.0-or-later`
 
-The separate tools, models and sound libraries it works with keep their own licences.
+The separate tools, models and sound libraries it works with keep their own licences. Credits for everything it builds on are in
+[THIRD_PARTY.md](THIRD_PARTY.md).

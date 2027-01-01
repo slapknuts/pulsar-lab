@@ -177,6 +177,7 @@ from scipy.ndimage import minimum_filter1d
 
 
 def _k_coeffs(sr):
+    # derivation and constants from libebur128 (MIT, Jan Kokemueller): see THIRD_PARTY.md
     f0, G, Q = 1681.974450955533, 3.999843853973347, 0.7071752369554196
     K = np.tan(np.pi * f0 / sr); Vh = 10 ** (G / 20); Vb = Vh ** 0.4996667741545416
     a0 = 1 + K / Q + K * K
