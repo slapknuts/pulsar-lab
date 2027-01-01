@@ -1,4 +1,4 @@
-# Pulsar Lab: features
+# Pulsar Studio: features
 
 Version **0.60-beta** (Dec 16, 2026). This lists what Pulsar does today and what's planned. Details and how-tos
 are in [SETUP.md](SETUP.md); the work plan is in [PLAN.md](PLAN.md); release notes are in

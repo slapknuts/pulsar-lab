@@ -1,4 +1,4 @@
-# Pulsar Lab — Stage 1 Runbook (Reference Isolation)
+# Pulsar Studio — Stage 1 Runbook (Reference Isolation)
 
 ## What this is (report first)
 
@@ -145,7 +145,7 @@ and mine for sounds, instead of only other people's audio. Flow: describe the
 track → **Generate** → listen → **Separate this track →**, which runs the
 normal Stage 1 on it (stems, focus, analyze → patch).
 
-- ACE runs as its own local service; Pulsar Lab only talks to it. Install it
+- ACE runs as its own local service; Pulsar Studio only talks to it. Install it
   once and start it before `scripts/run.sh`:
 
       curl -fsSL https://github.com/ACE-Music/ACE-Music-V1-Flash/releases/latest/download/install.sh | sh
@@ -153,10 +153,10 @@ normal Stage 1 on it (stems, focus, analyze → patch).
       acemusic service start            # background; binds 127.0.0.1:23765 (or the next free port)
       acemusic ps                       # shows the address and readiness
 
-- Pulsar Lab finds the service through `~/.config/acemusic/service.json`, then by
+- Pulsar Studio finds the service through `~/.config/acemusic/service.json`, then by
   probing 23765–23784; override with `ACE_URL=http://127.0.0.1:<port>`.
 - The panel's pill says **ready / busy / loading / offline**. The phone never
-  talks to ACE directly (it's loopback-only); Pulsar Lab proxies the audio.
+  talks to ACE directly (it's loopback-only); Pulsar Studio proxies the audio.
 - **write score (ABC)** makes the model write melody + chords first; it's saved
   as `output/<job>/score.abc` next to the stems, for a later step that turns it
   into a PULSAR-16 sequence. `source.json` records the prompt, seed and ACE
